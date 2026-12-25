@@ -1,0 +1,130 @@
+<style id="dcBotCss">
+#dcBtOv{position:fixed;inset:0;background:#f4f8fb;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcBtOv.on{display:block}
+#dcBt{max-width:980px;margin:0 auto;padding:14px 14px 90px}
+#dcBt .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f4f8fb;padding:8px 0;z-index:3}
+#dcBt .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
+#dcBt button{width:auto;margin:0;box-shadow:none}
+#dcBt .hd button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(17,47,65,.15)}
+#dcBt .note{background:#eef3ff;border:1.5px solid #cfdcff;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:6px 0 10px;color:#2d3f73}
+#dcBt .card{background:#fff;border:1.5px solid #e1ecf3;border-radius:16px;padding:14px;margin-top:10px}
+#dcBt .card h3{margin:0 0 4px;font-size:16px;color:#28516a}
+#dcBt .sub{font-size:12.5px;color:#718c9a;line-height:1.5;margin:2px 0 8px}
+#dcBt label{display:block;font-weight:700;font-size:13px;margin-top:10px;color:#28516a}
+#dcBt input,#dcBt select,#dcBt textarea{padding:10px;border:1.5px solid #d8e4ec;border-radius:10px;font-size:15px;min-width:0;box-sizing:border-box;width:100%;font-family:inherit;background:#fff}
+#dcBt textarea{min-height:64px;resize:vertical}
+#dcBt .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dcBt .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#dcBt .chips button,#dcBt .sv{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#e0e9ef;color:#526b79}
+#dcBt .chips button.on{background:#28516a;color:#fff}
+#dcBt .sv,#dcBt .chips button.sv{background:#3eaae9;color:#fff}
+#dcBt .msg{font-size:13px;min-height:18px;margin-top:6px}
+#dcBt .msg.er{color:#a52a24}#dcBt .msg.ok{color:#17683f}
+#dcBt .row{padding:10px 0;border-bottom:1px dashed #e8f1f6;display:flex;gap:10px;align-items:flex-start}
+#dcBt .row:last-child{border-bottom:0}
+#dcBt .row .tx{flex:1;min-width:0;font-size:14px;line-height:1.45}
+#dcBt .row .tx b{color:#28516a}
+#dcBt .row .tx small{display:block;color:#718c9a;font-size:12px}
+#dcBt .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px}
+#dcBt .pill.tanya{background:#fff4d6;color:#8a6200}
+#dcBt .pill.jadi_pesanan{background:#dcf5e6;color:#17683f}
+#dcBt .pill.tidak_jadi{background:#f4dcdc;color:#a52a24}
+#dcBt .row button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:#e0e9ef;color:#526b79;font-size:13px}
+#dcBt .tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+#dcBt .tbl th,#dcBt .tbl td{padding:7px 6px;text-align:right;border-bottom:1px dashed #e8f1f6;white-space:nowrap}
+#dcBt .tbl th:first-child,#dcBt .tbl td:first-child{text-align:left;white-space:normal}
+#dcBt .tbl th{color:#526b79;font-size:12px}
+#dcBt .tbl td b{color:#28516a}
+#dcBt .tw{overflow-x:auto}
+#dcBt .mut{font-size:12.5px;color:#718c9a;margin-top:6px;line-height:1.5}
+@media (min-width:760px){#dcBt{padding:20px 24px 90px}#dcBt .card{padding:18px}}
+</style>
+<script>
+dcModule('BotView', function () {
+  var ov = mk('div'); ov.id = 'dcBtOv'; var root = mk('div'); root.id = 'dcBt'; ov.appendChild(root); document.body.appendChild(ov);
+  var S = { cfg: null, log: [], msg: '', msgOk: true, dirty: false };
+  var STL = { diterima: 'Diterima', dibalas: 'Dibalas', serah_manusia: 'Dibalas + tim dikabari', gagal: 'Gagal', dilewati: 'Dilewati (bot mati)', admin: 'Dibalas admin' };
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var FIELDS = [
+    ['bot_name', 'Nama yang dipakai', 'line', 'Nama bisnis/admin yang tampil di percakapan.'],
+    ['bot_greeting', 'Sapaan pembuka', 'area', 'Contoh sapaan pembuka. Dibalas mengikuti bahasa pelanggan (Indonesia atau Inggris).'],
+    ['bot_tone', 'Gaya bicara', 'area', 'Contoh: hangat, santai, singkat, emoji senyum secukupnya.'],
+    ['bot_hours', 'Jam buka', 'area', ''],
+    ['bot_prices', 'Daftar harga', 'area', 'Bot hanya boleh menyebut harga yang tertulis di sini. Tidak boleh mengarang.'],
+    ['bot_faq', 'Pertanyaan umum (FAQ)', 'area', 'Satu per baris: pertanyaan lalu jawabannya.'],
+    ['bot_flow', 'Alur dan contoh kalimat', 'area', 'Urutan melayani pelanggan, formulir, dan contoh gaya kalimat.'],
+    ['bot_handover', 'Teks cadangan saat perlu tanya tim', 'area', 'Hanya dipakai bila AI sedang gagal menjawab.']
+  ];
+  function isOwner() { return !!(state.user && state.user.role === 'owner'); }
+  function close() { ov.classList.remove('on'); }
+  function fmt(iso) {
+    var d = new Date(iso); if (isNaN(d)) return ''; d = new Date(d.getTime() + (window.DC_TZO || 480) * 60000);
+    return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0') + ' WITA';
+  }
+  function fail(r, def) {
+    if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return true; }
+    S.msg = (r.error && r.error.message) || def; S.msgOk = false; return false;
+  }
+  async function load() {
+    var a = await call('bot.get', {}, { quiet: true });
+    if (!a.ok) { if (fail(a, 'Gagal memuat pengaturan bot.')) return; paint(); return; }
+    S.cfg = a.data;
+    var b = await call('bot.log', {}, { quiet: true });
+    S.log = b.ok ? (b.data.rows || []) : [];
+    paint();
+  }
+  async function save(patch) {
+    var r = await call('bot.save', patch, { quiet: true });
+    if (!r.ok) { if (fail(r, 'Gagal menyimpan.')) return; } else { S.cfg = r.data; S.msg = 'Tersimpan.'; S.msgOk = true; }
+    paint();
+  }
+  function card(h, sub) { var c = mk('div', 'card'); c.appendChild(mk('h3', '', h)); if (sub) c.appendChild(mk('div', 'sub', sub)); return c; }
+  function paint() {
+    var keep = ov.scrollTop; root.innerHTML = '';
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '🤖 Chatbot WhatsApp'));
+    var x = mk('button', '', '‹ Kembali'); x.type = 'button'; x.onclick = close; hd.appendChild(x); root.appendChild(hd);
+    root.appendChild(mk('div', 'note', 'Bot baru membalas setelah WhatsApp dan AI disambungkan DAN saklar di bawah aktif. Selama mode tes menyala, hanya nomor tes yang dibalas; chat pelanggan lain tidak dibalas dan tidak dicatat.'));
+    if (!S.cfg) { root.appendChild(mk('p', '', S.msg || 'Memuat…')); ov.scrollTop = keep; return; }
+    var c0 = card('Status bot', '');
+    var on = S.cfg.bot_enabled === '1', sw = mk('button', 'sv', on ? 'Bot: AKTIF (klik untuk matikan)' : 'Bot: MATI (klik untuk aktifkan)'); sw.type = 'button';
+    sw.disabled = !isOwner(); sw.onclick = function () { save({ bot_enabled: on ? '0' : '1' }); };
+    c0.appendChild(sw);
+    var tes = S.cfg.bot_test_only !== '0', ts = mk('button', 'sv', tes ? 'Mode tes: MENYALA (hanya nomor tes)' : 'Mode tes: MATI (membalas SEMUA pelanggan)'); ts.type = 'button'; ts.style.marginTop = '8px'; ts.style.display = 'block';
+    ts.disabled = !isOwner(); ts.onclick = function () { if (tes && !confirm('Matikan mode tes? Bot akan membalas SEMUA pelanggan.')) return; save({ bot_test_only: tes ? '0' : '1' }); };
+    c0.appendChild(ts);
+    var tgOn = S.cfg.bot_tg !== '0', tg = mk('button', 'sv', 'Kabar Telegram: ' + (tgOn ? 'MENYALA' : 'MATI')); tg.type = 'button'; tg.style.marginTop = '8px'; tg.style.display = 'block'; tg.disabled = !isOwner(); tg.onclick = function () { save({ bot_tg: tgOn ? '0' : '1' }); };
+    c0.appendChild(tg); c0.appendChild(mk('div', 'sub', 'Khusus chatbot, terpisah dari saklar Telegram umum. Hanya untuk owner/admin yang Telegramnya terhubung.'));
+    var tin = {};
+    [['bot_test_numbers', 'Nomor tes', 'Nomor WA pribadi untuk mencoba, pisahkan dengan koma. Bukan nomor bisnisnya.', 'mis. 0812xxxxxxx'], ['bot_skip_numbers', 'Nomor yang diabaikan', 'Nomor kurir, mitra, dan orang dalam. Tidak dibalas dan tidak dicatat bot.', 'pisahkan dengan koma'], ['bot_wait_first', 'Chat pertama: tunggu admin (detik)', 'Kalau admin membalas duluan, bot diam.', ''], ['bot_wait_next', 'Chat berikutnya: tunggu admin (detik)', 'Dihitung dari pesan terakhir pelanggan.', '']].forEach(function (f) {
+      c0.appendChild(mk('label', '', f[1])); c0.appendChild(mk('div', 'sub', f[2])); var i = mk('input'); i.value = S.cfg[f[0]] || ''; i.placeholder = f[3]; i.disabled = !isOwner(); if (f[0].indexOf('numbers') < 0) i.inputMode = 'numeric'; tin[f[0]] = i; c0.appendChild(i); });
+    if (isOwner()) { var tb = mk('button', 'sv', 'Simpan pengaturan'); tb.type = 'button'; tb.style.marginTop = '12px'; tb.onclick = function () { var p = {}; Object.keys(tin).forEach(function (k) { p[k] = tin[k].value; }); save(p); }; c0.appendChild(tb); }
+    c0.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || ''));
+    root.appendChild(c0);
+    var c1 = card('Isi bot', isOwner() ? 'Hanya owner yang bisa mengubah.' : 'Hanya owner yang bisa mengubah; kamu bisa melihat.'); var inputs = {};
+    FIELDS.forEach(function (f) {
+      c1.appendChild(mk('label', '', f[1])); if (f[3]) c1.appendChild(mk('div', 'sub', f[3]));
+      var i = document.createElement(f[2] === 'area' ? 'textarea' : 'input'); i.value = S.cfg[f[0]] || ''; i.disabled = !isOwner();
+      if (f[2] === 'area') i.style.minHeight = (f[0] === 'bot_prices' || f[0] === 'bot_faq' || f[0] === 'bot_flow') ? '120px' : '64px';
+      inputs[f[0]] = i; c1.appendChild(i);
+    });
+    if (isOwner()) {
+      var b = mk('button', 'sv', 'Simpan isi bot'); b.type = 'button'; b.style.marginTop = '12px';
+      b.onclick = function () { var p = {}; Object.keys(inputs).forEach(function (k) { p[k] = inputs[k].value; }); save(p); };
+      c1.appendChild(b);
+    }
+    c1.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || '')); root.appendChild(c1);
+    var c2 = card('Aturan bot (tetap, tidak bisa diubah dari sini)');
+    ['Membalas hanya saat pelanggan belum pesan dan admin belum menjawab. Saat laundry sudah di outlet (status Diterima Outlet ke atas), bot diam dan hanya memantau.', 'Hasil pantauan masuk ke menu Chat masuk. Bila perlu tim, admin dan owner dikabari lewat Telegram.', 'Hanya membahas laundry. Tidak boleh mengarang harga atau status; kalau tidak tahu, bilang ditanyakan dulu ke tim.', 'Membalas dengan bahasa yang dipakai pelanggan, gaya manusiawi. Tidak menyebut dirinya mesin kecuali ditanya langsung; bila ditanya, menjawab jujur.'].forEach(function (t) { c2.appendChild(mk('div', 'mut', '• ' + t)); });
+    root.appendChild(c2);
+    var c3 = card('Log pesan terakhir', 'Kosong sampai bot disambungkan.');
+    if (!S.log.length) c3.appendChild(mk('div', 'mut', 'Belum ada pesan.'));
+    S.log.forEach(function (m) {
+      var r = mk('div', 'row'), t = mk('div', 'tx'); var bb = mk('b', '', (m.direction === 'in' ? 'Masuk ' : 'Keluar ') + (m.phone || '-'));
+      t.appendChild(bb); t.appendChild(mk('small', '', fmt(m.created_at) + ' · ' + (STL[m.status] || m.status)));
+      t.appendChild(document.createTextNode(m.body || '')); r.appendChild(t); c3.appendChild(r);
+    });
+    root.appendChild(c3); ov.scrollTop = keep;
+  }
+  DC.openBot = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.msg = ''; S.cfg = null; load(); };
+});
+</script>
