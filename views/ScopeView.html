@@ -150,7 +150,7 @@ dcModule('ScopeView', function () {
       b.onclick = function () { choose(id); }; sh.appendChild(b);
     }
     if (isOwner() && !opt.only) row('ALL', 'Semua cabang', 'Pesanan, omzet, absensi, dan log dari semua cabang aktif. Untuk membuat pesanan baru atau mengatur Dispatch, pilih satu cabang.', true);
-    actives().forEach(function (b) { row(b.branch_id, b.name, b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati'); });
+    actives().forEach(function (b) { row(b.branch_id, b.name, b.notes ? b.notes + (b.dispatch_enabled ? ' · Dispatch aktif' : '') : (b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); });
     var cl = mk('button', 'cl', 'Tutup'); cl.type = 'button'; cl.onclick = closeSheet; sh.appendChild(cl);
   }
   function openSheet(opt) {
