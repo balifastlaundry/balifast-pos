@@ -1901,6 +1901,10 @@ dcModule('OrdersView', function () {
       d.next_statuses.forEach(function (st) {
         var op = document.createElement('option'); op.value = st; op.textContent = st; sel.appendChild(op);
       });
+      // pilihan awal = langkah BERIKUTNYA (bukan status mundur yang kebetulan paling atas)
+      var FLOW = ['Pesanan Baru', 'Menunggu Pickup', 'Sudah Dijemput', 'Diterima Outlet', 'Sedang Diproses', 'Sedang Dicuci', 'Sedang Dikeringkan', 'Sedang Disetrika / Finishing', 'Quality Control', 'Siap Diambil', 'Siap Diantar', 'Sedang Diantar', 'Selesai'];
+      var fwd = d.next_statuses.filter(function (st) { return FLOW.indexOf(st) > FLOW.indexOf(o.status); })[0];
+      if (fwd) sel.value = fwd;
       var sb = mk('button', 'sm', 'Ubah Status'); sb.type = 'button';
       sb.onclick = async function () {
         var to = sel.value;

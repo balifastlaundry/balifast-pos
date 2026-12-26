@@ -176,7 +176,7 @@ dcModule('KeuanganView', function () {
     });
     var ln = document.createElementNS(NS, 'line'); ln.setAttribute('x1', 0); ln.setAttribute('x2', W); ln.setAttribute('y1', Hh); ln.setAttribute('y2', Hh); ln.setAttribute('stroke', '#cfdde5'); svg.appendChild(ln);
     host.appendChild(svg);
-    var lg = mk('div', 'mut', '🟩 pemasukan  🟥 pengeluaran · tertinggi ' + rp(max) + ' · ' + dmy(bk[0].d) + ' sampai ' + dmy(bk[bk.length - 1].e) + (size > 1 ? ' (per ' + size + ' hari)' : '')); host.appendChild(lg);
+    var lg = mk('div', 'mut', '🟦 pemasukan  🟥 pengeluaran · tertinggi ' + rp(max) + ' · ' + dmy(bk[0].d) + ' sampai ' + dmy(bk[bk.length - 1].e) + (size > 1 ? ' (per ' + size + ' hari)' : '')); host.appendChild(lg);
   }
 
   // ---------- tab Ringkasan ----------
