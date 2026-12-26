@@ -114,12 +114,12 @@ dcModule('BotView', function () {
     }
     c1.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || '')); root.appendChild(c1);
     var c2 = card('Aturan bot (tetap, tidak bisa diubah dari sini)');
-    ['Membalas hanya saat pelanggan belum pesan dan admin belum menjawab. Saat laundry sudah di outlet (status Diterima Outlet ke atas), bot diam dan hanya memantau.', 'Hasil pantauan masuk ke menu Chat masuk. Bila perlu tim, admin dan owner dikabari lewat Telegram.', 'Hanya membahas laundry. Tidak boleh mengarang harga atau status; kalau tidak tahu, bilang ditanyakan dulu ke tim.', 'Membalas dengan bahasa yang dipakai pelanggan, gaya manusiawi. Tidak menyebut dirinya mesin kecuali ditanya langsung; bila ditanya, menjawab jujur.'].forEach(function (t) { c2.appendChild(mk('div', 'mut', '• ' + t)); });
+    ['Membalas hanya saat pelanggan belum pesan dan admin belum menjawab. Saat laundry sudah di outlet (status Diterima Outlet ke atas), bot diam dan hanya memantau.', 'Hasil pantauan masuk ke menu Chat masuk. Bila perlu tim, admin outlet itu dan owner dikabari lewat lonceng di aplikasi. Tiap nomor WA outlet punya percakapan sendiri; isi Nomor WhatsApp cabang di Cabang > Setelan supaya bot tahu outletnya.', 'Hanya membahas laundry. Tidak boleh mengarang harga atau status; kalau tidak tahu, bilang ditanyakan dulu ke tim.', 'Membalas dengan bahasa yang dipakai pelanggan, gaya manusiawi. Tidak menyebut dirinya mesin kecuali ditanya langsung; bila ditanya, menjawab jujur.'].forEach(function (t) { c2.appendChild(mk('div', 'mut', '• ' + t)); });
     root.appendChild(c2);
     var c3 = card('Log pesan terakhir', 'Kosong sampai bot disambungkan.');
     if (!S.log.length) c3.appendChild(mk('div', 'mut', 'Belum ada pesan.'));
     S.log.forEach(function (m) {
-      var r = mk('div', 'row'), t = mk('div', 'tx'); var bb = mk('b', '', (m.direction === 'in' ? 'Masuk ' : 'Keluar ') + (m.phone || '-'));
+      var r = mk('div', 'row'), t = mk('div', 'tx'); var bb = mk('b', '', (m.direction === 'in' ? 'Masuk ' : 'Keluar ') + (m.phone || '-') + (m.branch ? ' · ' + m.branch : ''));
       t.appendChild(bb); t.appendChild(mk('small', '', fmt(m.created_at) + ' · ' + (STL[m.status] || m.status)));
       t.appendChild(document.createTextNode(m.body || '')); r.appendChild(t); c3.appendChild(r);
     });
