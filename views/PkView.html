@@ -295,8 +295,13 @@ dcModule('PkView', function () {
     var rd = new FileReader();
     rd.onload = function () {
       var j; try { j = JSON.parse(rd.result); } catch (e) { P.bkOk = false; P.bkMsg = 'Berkas bukan backup yang valid.'; paint(); return; }
-      if (!j || typeof (j.data || j) !== 'object') { P.bkOk = false; P.bkMsg = 'Berkas bukan backup yang valid.'; paint(); return; }
-      restore({ data: j }, 'berkas ' + f.name);
+      // tiga bentuk berkas: backup Google Drive {tables}, unduhan POS {data}, atau isi tabel langsung
+      var isi = j && (j.tables && typeof j.tables === 'object' ? j.tables : (j.data || j));
+      if (!isi || typeof isi !== 'object' || !Array.isArray(isi.orders) || !Array.isArray(isi.customers)) { P.bkOk = false; P.bkMsg = 'Berkas bukan backup Bali Fast yang valid.'; paint(); return; }
+      var app = j.app || (j.meta && j.meta.app) || '';
+      if (app && app !== 'balifast-pos-v1') { P.bkOk = false; P.bkMsg = 'Berkas ini dari aplikasi lain, tidak dipulihkan.'; paint(); return; }
+      isi = Object.assign({}, isi); ['server_backups', 'att_photos', 'proof_photos', 'expense_photos', 'staff_face'].forEach(function (k) { delete isi[k]; });   // foto tidak dipulihkan dari sini, jangan dikirim percuma
+      restore({ data: { data: isi } }, 'berkas ' + f.name + ' (' + nf(isi.orders.length) + ' pesanan' + (j.taken_at ? ', dibuat ' + stamp(j.taken_at) : '') + ')');
     };
     rd.readAsText(f);
   }
