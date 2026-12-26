@@ -119,6 +119,8 @@ dcModule('PkView', function () {
         var b = mk('button', 'sm', 'Coba lagi'); b.type = 'button'; b.onclick = function () { load(false); }; root.appendChild(b); return;
       }
       P.d = r.data;
+      var bl = await call('branch.list', {}, { quiet: true });
+      if (bl.ok) { P.area = {}; (bl.data.branches || []).forEach(function (x) { P.area[x.branch_id] = String(x.notes || '').trim(); }); }
     } finally { P.loading = false; }
     paint();
   }
@@ -174,6 +176,7 @@ dcModule('PkView', function () {
       var r = mk('div', 'br2' + (b.active ? '' : ' off'));
       r.appendChild(mk('span', 'dot' + (b.active ? ' on' : '')));
       var nm = mk('div', 'nm'); nm.appendChild(mk('b', '', b.name));
+      if (P.area && P.area[b.branch_id]) nm.appendChild(mk('small', 'area', '📍 ' + P.area[b.branch_id]));
       nm.appendChild(mk('small', '', b.active ? (nf(b.orders_today) + ' pesanan hari ini · ' + nf(b.open_orders) + ' berjalan · ' + rp(b.income_month) + ' bulan ini' + (b.dispatch ? ' · Dispatch ON' : '')) : 'Nonaktif'));
       r.appendChild(nm);
       if (b.active) r.appendChild(btn('', 'Buka', go(function () { DC.scopePick(b.branch_id, function () { DC.openOrders(); }); })));
