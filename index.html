@@ -209,7 +209,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
     <div id="changeInfo" class="info hidden">Anda harus mengganti password sebelum melanjutkan.</div>
     <label for="cp0">Password lama</label>
     <input id="cp0" type="password" autocomplete="current-password">
-    <label for="cp1">Password baru (min. 8 karakter, huruf dan angka)</label>
+    <label for="cp1">Password baru (minimal 6 karakter)</label>
     <input id="cp1" type="password" autocomplete="new-password">
     <label for="cp2">Ulangi password baru</label>
     <input id="cp2" type="password" autocomplete="new-password">
@@ -277,7 +277,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   <div id="v-setpw" class="card hidden">
     <h2>Atur password</h2>
     <p class="muted" style="margin:6px 0 0">Akun: <strong id="spUser" style="color:var(--text)"></strong></p>
-    <label for="spPw">Password baru (minimal 8 karakter, ada huruf dan angka)</label>
+    <label for="spPw">Password baru (minimal 6 karakter)</label>
     <input id="spPw" type="text" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ketik password baru">
     <label style="display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:600"><input id="spMust" type="checkbox" style="width:auto; margin:0"> Minta pengguna menggantinya saat login berikutnya</label>
     <div class="info">Semua sesi login pengguna ini dihentikan, jadi ia harus login lagi dengan password baru. Beri tahu dia password-nya.</div>
@@ -799,8 +799,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   $('btnSpSave').onclick = async function () {
     var b = this; if (!spTarget) return; $('spMsg').textContent = '';
     var pw = $('spPw').value;
-    if (pw.length < 8) { $('spMsg').textContent = 'Password minimal 8 karakter.'; return; }
-    if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) { $('spMsg').textContent = 'Password harus mengandung huruf dan angka.'; return; }
+    if (pw.length < 6) { $('spMsg').textContent = 'Password minimal 6 karakter.'; return; }
     busy(b, true, 'Menyimpan...');
     var r = await call('users.setPassword', { user_id: spTarget.user_id, password: pw, must_change: $('spMust').checked });
     busy(b, false, 'Simpan password');
@@ -870,7 +869,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261226-BF5';
+  var CLIENT_BUILD = '20261226-BF6';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -920,8 +919,8 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PkView', 'NavView', 'ThemeView', 'ShellView'];
-  var V = window.DC_BUILD || '20261226-BF5';
-  window.DC_BUILD_ID = '20261226-BF5';
+  var V = window.DC_BUILD || '20261226-BF6';
+  window.DC_BUILD_ID = '20261226-BF6';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
