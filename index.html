@@ -490,11 +490,11 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
     var isRead = /\.(list|get|home|formData)$|^app\.version$|^auth\.me$|^ai\.parse$/.test(action);
     var NET = { ok: false, error: { code: 'NETWORK', message: 'Gagal terhubung ke server. Coba lagi.' } };
     if (!window.DC_SB_URL || !window.DC_SB_KEY) { if (!quiet) busyOff(); return Promise.resolve({ ok: false, error: { code: 'CONFIG', message: 'Alamat server belum diisi di config.js.' } }); }
+    var isAi = action === 'ai.parse' || action === 'ai.bot';     // ai.bot = halaman Coba bot, fungsi yang sama
     function once() {
-      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, action === 'ai.parse' ? 120000 : 60000);
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, isAi ? 120000 : 60000);
       var K = window.DC_SB_KEY, hd = { 'Content-Type': 'application/json', apikey: K }; if (!/^sb_/.test(K)) hd.Authorization = 'Bearer ' + K;
-      var isAi = action === 'ai.parse';
-      return fetch(window.DC_SB_URL + (isAi ? '/functions/v1/ai-parse' : '/rest/v1/rpc/api'), { method: 'POST', headers: hd, body: JSON.stringify(isAi ? Object.assign({ token: state.token || '' }, payload || {}) : { token: state.token || null, action: action, payload: payload || {} }), signal: ctl.signal, credentials: 'omit' })
+      return fetch(window.DC_SB_URL + (isAi ? '/functions/v1/ai-parse' : '/rest/v1/rpc/api'), { method: 'POST', headers: hd, body: JSON.stringify(isAi ? Object.assign({ token: state.token || '' }, action === 'ai.bot' ? { mode: 'coba_bot' } : {}, payload || {}) : { token: state.token || null, action: action, payload: payload || {} }), signal: ctl.signal, credentials: 'omit' })
         .then(function (res) { return res.json(); })
         .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
     }
@@ -515,7 +515,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
         try { var P = window.DC_PERF = window.DC_PERF || []; P.unshift({ a: action, rt: Math.round(performance.now() - t0), t: r && r._t, ok: !!(r && r.ok), at: Date.now() }); if (P.length > 60) P.length = 60; } catch (e) {}
         // data form pesanan baru bergantung pada paket, tarif, dan pelanggan: buang salinan lama bila ada perubahan
         if (r && r.ok && /^(packages|fees|settings|customers)\.(?!list|history|get)/.test(action) && window.DC && DC.dropFormCache) DC.dropFormCache();
-        if (!r || typeof r.ok !== 'boolean' || (!r.ok && !r.error)) r = { ok: false, error: { code: 'BAD_REPLY', message: (action === 'ai.parse' ? 'AI sedang tidak bisa dipakai' : 'Balasan server tidak dikenali') + (r && (r.code || r.status) ? ' (kode ' + (r.code || r.status) + ')' : '') + '. Coba lagi sebentar atau isi manual.' } };
+        if (!r || typeof r.ok !== 'boolean' || (!r.ok && !r.error)) r = { ok: false, error: { code: 'BAD_REPLY', message: (isAi ? 'AI sedang tidak bisa dipakai' : 'Balasan server tidak dikenali') + (r && (r.code || r.status) ? ' (kode ' + (r.code || r.status) + ')' : '') + '. Coba lagi sebentar atau isi manual.' } };
         if (r && r.ok && action === 'logs.list' && r.data && r.data.raw) r.data = dcLogShim(r.data);
         return r;
       });
@@ -869,7 +869,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261226-BF6';
+  var CLIENT_BUILD = '20261226-BF7';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -919,8 +919,8 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PkView', 'NavView', 'ThemeView', 'ShellView'];
-  var V = window.DC_BUILD || '20261226-BF6';
-  window.DC_BUILD_ID = '20261226-BF6';
+  var V = window.DC_BUILD || '20261226-BF7';
+  window.DC_BUILD_ID = '20261226-BF7';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
