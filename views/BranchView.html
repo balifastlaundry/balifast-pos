@@ -110,7 +110,15 @@ dcModule('BranchView', function () {
       if (nid) openWiz(nid); else paint();
     };
     x.onclick = function () { S.form = null; S.msg = ''; paint(); };
-    ch.appendChild(s); ch.appendChild(x); c.appendChild(ch); return c;
+    ch.appendChild(s); ch.appendChild(x); c.appendChild(ch);
+    if (f.branch_id) {
+      c.appendChild(mk('label', '', 'Brand di cabang ini')); c.appendChild(mk('div', 'sub', 'Nama dan nomor WhatsApp tiap brand. Dipakai untuk menandai pesanan dan laporan per brand.'));
+      var L = (f.brands || []).slice(), rowsB = []; while (L.length < Math.max(2, (f.brands || []).length + 1)) L.push({ name: '', wa: '' });
+      L.slice(0, 6).forEach(function (b, i) { var w = mk('div', 'g2'), n = document.createElement('input'), t = document.createElement('input'); n.value = b.name; n.maxLength = 20; n.placeholder = 'Nama brand'; n.setAttribute('aria-label', 'Nama brand ' + (i + 1)); t.value = b.wa; t.inputMode = 'tel'; t.placeholder = 'Nomor WhatsApp'; t.setAttribute('aria-label', 'WhatsApp brand ' + (i + 1)); n.className = 'bdN'; t.className = 'bdW'; w.appendChild(n); w.appendChild(t); c.appendChild(w); rowsB.push([n, t]); });
+      var bs = mk('button', 'sv', 'Simpan brand'), bm = mk('div', 'sub'); bs.type = 'button'; bs.id = 'dcBdSave'; c.appendChild(bs); c.appendChild(bm);
+      bs.onclick = async function () { var r = await call('branch.brands', { brand_branch: f.branch_id, brands: rowsB.map(function (q) { return { name: q[0].value, wa: q[1].value }; }) }, { quiet: true }); if (!r.ok) { bm.textContent = (r.error && r.error.message) || 'Gagal menyimpan brand.'; return; } if (DC.refreshBranches) await DC.refreshBranches(); S.form = null; S.msg = 'Brand tersimpan.'; S.msgOk = true; await load(); paint(); };
+    }
+    return c;
   }
   function sysCard() {
     var y = S.sys; if (!y) return document.createDocumentFragment();
@@ -127,7 +135,7 @@ dcModule('BranchView', function () {
     S.br.forEach(function (b) {
       var r = mk('div', 'row br'), t = mk('div', 'tx'), nm = mk('b', '', (b.order_prefix ? b.order_prefix + ' · ' : '') + b.name), ac = mk('div', 'acts'), pill = mk('span', 'pill ' + (b.is_active ? 'on' : 'off'), b.is_active ? 'Aktif' : 'Nonaktif');
       t.appendChild(nm); t.appendChild(document.createElement('br')); t.appendChild(pill); t.appendChild(mk('span', 'pill dsp', b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); if (b.branch_id === S.mine) t.appendChild(mk('span', 'pill cur2', 'Cabang aktif saya'));
-      t.appendChild(mk('small', '', b.branch_id + (b.order_prefix ? ' · awalan nota ' + b.order_prefix : ' · awalan nota bawaan') + (b.address ? ' · ' + b.address : '')));
+      t.appendChild(mk('small', '', b.branch_id + (b.order_prefix ? ' · awalan nota ' + b.order_prefix : ' · awalan nota bawaan') + ((b.brands || []).length ? ' · brand ' + b.brands.map(function (q) { return q.name + (q.wa ? '' : ' (WA belum diisi)'); }).join(', ') : '') + (b.address ? ' · ' + b.address : '')));
       var th = mk('span', 'thm'); var lg = S.lg[b.branch_id] || ''; if (lg) { var im = document.createElement('img'); im.src = lg; im.alt = ''; th.appendChild(im); } else th.textContent = (b.name || '?').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() || '?';
       r.appendChild(th); r.appendChild(t);
       var wd = S.wd[b.branch_id];

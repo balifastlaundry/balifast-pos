@@ -299,7 +299,9 @@ dcModule('DispatchView', function () {
     c.appendChild(hd);
     var dbn = Number(t.distance_bonus || 0), ubn = Number(t.urgent_bonus || 0), oth = Number(t.commission || 0) - dbn - ubn;
     var ttl = mk('div', 'ttl', t.customer_name || '-'); ttl.appendChild(mk('small', '', t.order_code)); c.appendChild(ttl);
+    if (t.brand_tag) c.appendChild(mk('div', 'ln', '🏷️ ' + t.brand_tag));
     if (t.address) c.appendChild(mk('div', 'ln', '📍 ' + t.address));
+    if (t.guest_deadline) c.appendChild(mk('div', 'ln', '⏰ ' + ({ checkout: 'Checkout', flight: 'Penerbangan' }[t.guest_deadline_kind] || 'Batas waktu tamu') + ' ' + (DC.fdate ? DC.fdate(t.guest_deadline) : t.guest_deadline)));
     var meta = mk('div', 'dsp-meta');
     if (t.items) meta.appendChild(mk('span', '', '🧺 ' + t.items));
     if (t.scheduled_at && opt.board) meta.appendChild(mk('span', '', '🕒 ' + (t.type === 'pickup' ? 'Jemput ' : 'Antar ') + hhmm(t.scheduled_at)));
@@ -325,6 +327,7 @@ dcModule('DispatchView', function () {
       if (t.weighed) {
         if (t.paid) c.appendChild(mk('div', 'dsp-bill ok', 'Harga ' + rp(t.total) + ' · LUNAS' + (t.pay_method ? ' via ' + pmName(t.pay_method) : '') + ' · tidak perlu menagih'));
         else if (t.courier_pay) c.appendChild(mk('div', 'dsp-bill', 'Kamu catat ' + pmName(t.courier_pay.method).toUpperCase() + ' ' + rp(t.courier_pay.amount) + ' · tunggu dilunasi admin'));
+        else if (t.pay_pending) c.appendChild(mk('div', 'dsp-bill ok', 'Sudah transfer lewat ' + t.pay_pending + ', menunggu masuk · JANGAN DITAGIH'));
         else c.appendChild(mk('div', 'dsp-bill', 'Tagih pelanggan: ' + rp(t.cash_due) + ' · BELUM LUNAS'));
       }
       else c.appendChild(mk('div', 'dsp-meta', 'Harga muncul setelah ditimbang di outlet.'));

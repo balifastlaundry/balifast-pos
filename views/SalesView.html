@@ -116,11 +116,17 @@
         <button id="btnSlNoAddItem" class="ghost">+ Tambah item</button>
        </div>
 
+        <div id="slNoBrW" class="bub hidden">
+          <div class="bt">🏷️ Brand</div>
+          <label for="slNoBr">Order masuk lewat brand (wajib)</label>
+          <select id="slNoBr"></select>
+        </div>
+
         <div id="slNoPickWrap" class="bub">
           <div class="bt">🚚 Jadwal &amp; lokasi</div>
           <label>Jadwal pickup: tanggal, jam, menit</label>
           <div id="slNoPickBox"></div>
-          <label>Jadwal delivery</label>
+          <label>Jadwal delivery (jam janji antar)</label>
           <div id="slNoDelBox"></div>
           <div id="slNoDelNote" class="muted" style="margin-top:6px"></div>
           <div id="slNoDelAutoWrap" class="hidden" style="margin-top:8px"></div>
@@ -137,6 +143,13 @@
           <input id="slNoMap" type="url" maxlength="300" placeholder="Link Google Maps">
           <label for="slNoDlv">Tempat antar (kosongkan kalau sama dengan lokasi pickup)</label>
           <input id="slNoDlv" type="text" maxlength="300" placeholder="Sama dengan lokasi pickup">
+        </div>
+
+        <div class="bub">
+          <div class="bt">⏰ Batas waktu tamu</div>
+          <label for="slNoDk">Tamu checkout atau terbang?</label>
+          <select id="slNoDk"><option value="">Tidak ada / belum tahu</option><option value="checkout">Checkout hotel</option><option value="flight">Penerbangan</option><option value="lainnya">Batas waktu lain</option></select>
+          <div id="slNoDkW" class="hidden"><label>Tanggal dan jam (WITA)</label><div id="slNoDkBox"></div></div>
         </div>
 
         <div class="bub">
@@ -223,10 +236,11 @@ dcModule('SalesView', function () {
   DC.parseQty = function (s) { var n = Number(String(s).trim().replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0; };
   // "Lunas via Tunai" / "Lunas via Tunai + Transfer" (pembayaran campuran)
   var PAYL = { cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer' };
-  DC.payPill = function (st, method, split) {
-    if (st !== 'lunas') return mk('span', 'pill warn', 'Belum bayar');
-    var via = '';
-    if (split && typeof split === 'object') via = Object.keys(split).filter(function (k) { return split[k] > 0; }).map(function (k) { return PAYL[k] || k; }).join(' + ');
+  DC.CHAN = { transfer: 'Transfer bank', wise: 'Wise', remitly: 'Remitly', shopeepay: 'ShopeePay', qris: 'QRIS' };
+  DC.payPill = function (st, method, split, chan, pend) {
+    if (st !== 'lunas') return pend ? mk('span', 'pill pendp', 'Menunggu ' + (DC.CHAN[pend] || 'transfer') + ' masuk') : mk('span', 'pill warn', 'Belum bayar');
+    var via = chan && DC.CHAN[chan] ? DC.CHAN[chan] : '';
+    if (!via && split && typeof split === 'object') via = Object.keys(split).filter(function (k) { return split[k] > 0; }).map(function (k) { return PAYL[k] || k; }).join(' + ');
     if (!via && method) via = PAYL[method] || method;
     return mk('span', 'pill ok', via ? 'Lunas via ' + via : 'Lunas');
   };
@@ -354,7 +368,8 @@ dcModule('SalesView', function () {
     f.clear();
     return f;
   }
-  var dtPick = dtField($('slNoPickBox'), true), dtDel = dtField($('slNoDelBox'), false);
+  var dtPick = dtField($('slNoPickBox'), true), dtDel = dtField($('slNoDelBox'), false), dtDk = dtField($('slNoDkBox'), false);
+  $('slNoDk').onchange = function () { $('slNoDkW').classList.toggle('hidden', !this.value); };
   var delManual = false;
 
   // Tagihan: sampai minimum ditagih minimum; di atas minimum persis sesuai timbangan (3 angka desimal).
@@ -621,7 +636,10 @@ dcModule('SalesView', function () {
     $('slNoFul').value = 'pickup_delivery';
     $('slNoPickWrap').classList.remove('hidden');
     $('slNoWb').checked = true;
-    dtPick.clear(); dtDel.clear(); delManual = false;
+    dtPick.clear(); dtDel.clear(); delManual = false; dtDk.clear(); $('slNoDk').value = ''; $('slNoDkW').classList.add('hidden');
+    var brs = DC.brandsOf ? DC.brandsOf((DC.curBranch && DC.curBranch()) || (DC.myBranch && DC.myBranch())) : [];
+    $('slNoBr').textContent = ''; if (brs.length > 1) $('slNoBr').appendChild(new Option('Pilih brand', '')); brs.forEach(function (b) { $('slNoBr').appendChild(new Option(b.name, b.name)); });
+    $('slNoBrW').classList.toggle('hidden', brs.length < 2);
     $('slNoExtra').value = ''; $('slNoMap').value = ''; $('slNoDlv').value = ''; $('slNoNotes').value = '';
     $('slNoLoc').value = ''; lastLocAuto = '';
     $('slNoSrc').innerHTML = '<option value="">Pilih asal pelanggan</option>' + sources.map(function (s) { return '<option>' + s + '</option>'; }).join('');
@@ -857,6 +875,8 @@ dcModule('SalesView', function () {
         if (!$('slNoLoc').value.trim()) { fail('Lokasi pickup belum diisi. Tulis alamat atau nama hotel.', $('slNoLoc')); return; }
         if (!dtPick.get()) { fail('Tanggal jadwal pickup belum diisi.'); return; }
       }
+      if (!$('slNoBrW').classList.contains('hidden') && !$('slNoBr').value) { fail('Brand belum dipilih. Lihat order ini masuk lewat WhatsApp brand yang mana.', $('slNoBr')); return; }
+      if ($('slNoDk').value && !dtDk.get()) { fail('Tanggal batas waktu tamu belum diisi.', $('slNoDk')); return; }
       if (!$('slNoSrc').value) { fail('Asal pelanggan belum dipilih.', $('slNoSrc')); return; }
       var items = [];
       for (var i = 0; i < rows.length; i++) {
@@ -875,6 +895,7 @@ dcModule('SalesView', function () {
         map_link: ful === 'pickup_delivery' ? $('slNoMap').value.trim() : '',
         source: $('slNoSrc').value, campaign: campValue(), location: ful === 'pickup_delivery' ? $('slNoLoc').value.trim() : '',
         deliv_location: ful === 'pickup_delivery' ? $('slNoDlv').value.trim() : '',
+        brand_tag: $('slNoBr').value || '', guest_deadline: $('slNoDk').value ? dtDk.get() : '', guest_deadline_kind: $('slNoDk').value,
         distance_km: ful === 'pickup_delivery' && kmApplies() ? Number($('slNoKm').value) : '',
         pickup_scheduled: pickup, delivery_scheduled: delivery
       };

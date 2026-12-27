@@ -197,6 +197,7 @@ dcModule('ScopeView', function () {
 
   DC.scopeAll = function () { return isOwner() && S.scope === 'ALL'; };
   DC.bname = bname;
+  DC.brandsOf = function (id) { for (var i = 0; i < S.br.length; i++) if (S.br[i].branch_id === id) return S.br[i].brands || []; return []; };
   DC.scopePaint = function () { try { paint(); } catch (e) {} };
   DC.branchColor = function (id) { return colorOf(id)[0]; };
   DC.branchList = function () { return actives().map(function (b) { return { branch_id: b.branch_id, name: full(b) }; }); };

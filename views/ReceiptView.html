@@ -182,7 +182,7 @@ dcModule('ReceiptView', function () {
 
     // payment
     var splitKeys = pay.split ? Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }) : [];
-    var methodTxt = splitKeys.length >= 2 ? splitKeys.map(function (k) { return PAYM_EN[k]; }).join(' + ') : (PAYM_EN[pay.method] || pay.method || '');
+    var methodTxt = splitKeys.length >= 2 ? splitKeys.map(function (k) { return PAYM_EN[k]; }).join(' + ') : ({ wise: 'Wise', remitly: 'Remitly', shopeepay: 'ShopeePay' }[pay.channel] || PAYM_EN[pay.method] || pay.method || '');
     var payText = cancelled ? (wasPaid ? 'Paid' + (methodTxt ? ' · ' + methodTxt : '') : 'Not paid')
       : unpaid ? 'Awaiting payment' : 'Paid in full' + (methodTxt ? ' · ' + methodTxt : '');
     txt('Payment', P, y, '21px ' + FONT, PP.label);
