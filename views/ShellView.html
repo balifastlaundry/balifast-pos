@@ -62,7 +62,7 @@ body.dc-chip div.brand .rolebadge { font-size:10px; letter-spacing:.06em; paddin
 .dc-hb { display:none !important; }
 #dcKe>.hd>button, #dcGj>.hd>button, #dcBt>.hd>button, #dcCp>.hd>button, #dcLd>.hd>button, #dcBr>.hd>button, #dcDev>.hd>button { display:none !important; }
 #dcKe>.hd, #dcGj>.hd, #dcBt>.hd, #dcCp>.hd, #dcLd>.hd, #dcBr>.hd, #dcDev>.hd, #dcPk>.hd { flex-direction:row !important; padding:4px 0 8px; }
-#dcKeOv, #dcGjOv, #dcBtOv, #dcCpOv, #dcLdOv, #dcBrOv, #dcDevOv, #dcPkOv { background:var(--bg); border-radius:0; }
+#dcKeOv, #dcLpOv, #dcGjOv, #dcBtOv, #dcCpOv, #dcLdOv, #dcBrOv, #dcDevOv, #dcPkOv { background:var(--bg); border-radius:0; }
 #dcKe .hd h2, #dcGj .hd h2, #dcBt .hd h2, #dcCp .hd h2, #dcLd .hd h2, #dcBr .hd h2, #dcDev .hd h2, #dcPk .hd h2 { font-size:20px; display:flex; align-items:center; gap:8px; }
 /* halaman penuh: kartu seragam */
 #dcKe .card, #dcGj .card, #dcBt .card, #dcCp .card, #dcLd .card, #dcBr .card, #dcDev .card, #dcPk .card { border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--sh1); }
@@ -164,7 +164,7 @@ dcModule('ShellView', function () {
   var fab = document.getElementById('dcAiFab'); if (fab) { fab.textContent = ''; fab.appendChild(DC.icon('sparkles')); }
 
   // halaman penuh terbuka -> tombol Kembali menutupnya
-  var PAGES = ['dcKeOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'];
+  var PAGES = ['dcKeOv', 'dcLpOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'];
   function openPage() { for (var i = 0; i < PAGES.length; i++) { var e = document.getElementById(PAGES[i]); if (e && e.classList.contains('on')) return e; } return null; }
   function syncBack() { if (back) back.classList.toggle('pg-on', !!openPage() && !(openPage().id === 'dcPkOv')); }
   new MutationObserver(syncBack).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

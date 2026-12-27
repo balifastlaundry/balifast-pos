@@ -189,6 +189,7 @@ dcModule('PkView', function () {
     var s = sec('Pintasan'), tl = mk('div', 'tiles');
     [['🧺', 'Pesanan', function () { DC.scopePick('ALL', function () { DC.openOrders(); }); }],
      ['💹', 'Keuangan', function () { DC.scopePick('ALL', function () { DC.openKeuangan(); }); }],
+     ['📊', 'Laporan', function () { DC.scopePick('ALL', function () { DC.openLaporan(); }); }],
      ['🏢', 'Cabang', function () { DC.openBranch(); }],
      ['🛡️', 'Pengguna', function () { $('btnUsers').click(); }],
      ['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }],

@@ -110,6 +110,7 @@ dcModule('NavView', function () {
       grp('Tim', tm);
       var kv = [];
       if (DC.openKeuangan && r === 'owner') kv.push(['💹', 'Keuangan', function () { DC.openKeuangan(); }]);
+      if (DC.openLaporan && r === 'owner') kv.push(['📊', 'Laporan', function () { DC.openLaporan(); }]);
       if (DC.openKeuangan && r === 'admin') kv.push(['💸', 'Pengeluaran', function () { DC.openKeuangan('exp'); }]);
       grp('Keuangan', kv);
       var pm = [];
@@ -170,10 +171,10 @@ dcModule('NavView', function () {
 
   // ---------- halaman penuh (Keuangan, Gaji, Chatbot, Kampanye, Chat masuk, Cabang, Developer Options, Pusat Kontrol) ----------
   // Bilah atas (☰ menu, chip cabang, lonceng) tetap terlihat di atasnya; hanya satu halaman terbuka sekaligus.
-  var PAGES = ['dcKeOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'], PG = { t: {} };
+  var PAGES = ['dcKeOv', 'dcLpOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'], PG = { t: {} };
   var pcss = document.createElement('style');
   pcss.textContent = 'html.dc-pg,html.dc-pg body{overflow:hidden}'
-    + '#dcKeOv,#dcGjOv,#dcBtOv,#dcCpOv,#dcLdOv,#dcBrOv,#dcDevOv{border-radius:18px 18px 0 0}'
+    + '#dcKeOv,#dcLpOv,#dcGjOv,#dcBtOv,#dcCpOv,#dcLdOv,#dcBrOv,#dcDevOv{border-radius:18px 18px 0 0}'
     + '#dcKe>.hd,#dcGj>.hd,#dcBt>.hd,#dcCp>.hd,#dcLd>.hd,#dcBr>.hd,#dcDev>.hd{flex-direction:row-reverse;justify-content:flex-end}'
     + '#dcKe>.hd h2,#dcGj>.hd h2,#dcBt>.hd h2,#dcCp>.hd h2,#dcLd>.hd h2,#dcBr>.hd h2,#dcDev>.hd h2{flex:1}'
     + '#dcNav button.it.danger{background:#fdecea;color:#a52a24}';
