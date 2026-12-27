@@ -106,6 +106,7 @@ dcModule('ReceiptView', function () {
     row('Date', enDate(o.created_at), true);
     row('Customer', c.full_name, true);
     row('WhatsApp', c.whatsapp ? '+' + digits(c.whatsapp) : '-', true);
+    if (o.deliv_location) row('Deliver to', o.deliv_location, true);
     var partner = !!o.partner_property;
     if (partner) {
       row('Property', o.partner_property, true);
@@ -139,7 +140,7 @@ dcModule('ReceiptView', function () {
         y += 32;
         var why = i.quantity < i.min_qty
           ? 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + ' · minimum charge applies (' + fmtNum(i.min_qty) + ' ' + enUnit(i.unit, i.min_qty) + ')'
-          : 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + (i.exact ? ' (rounded up to 0.5 kg)' : ' (rounded up)');
+          : 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity);
         txt(why, P, y, fitFont(ctx, why, 'italic', 18, W - 2 * P, 12), PP.label);
       } else if (i.exact && !partner) {
         y += 32; txt('Actual weight ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity), P, y, 'italic 18px ' + FONT, PP.label);

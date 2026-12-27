@@ -95,7 +95,7 @@ dcModule('LeadView', function () {
     Object.keys(ST).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = ST[k]; ss.appendChild(o); });
     ss.value = f.status; ss.onchange = function () { f.status = ss.value; }; e.appendChild(ss);
     g2.appendChild(d); g2.appendChild(e); c.appendChild(g2);
-    inp('Nomor nota (kalau sudah jadi pesanan)', 'order_id', 'contoh BFL1-20261226-0001');
+    inp('Nomor nota (kalau sudah jadi pesanan)', 'order_id', 'contoh BF-O1-271226-03-1458');
     inp('Catatan', 'note', 'contoh: tanya harga express, minta dijemput besok', 'area');
     var row = mk('div', 'chips'), sv = mk('button', 'sv', 'Simpan'); sv.type = 'button';
     sv.onclick = async function () {

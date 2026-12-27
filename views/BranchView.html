@@ -98,7 +98,7 @@ dcModule('BranchView', function () {
     var save = S, fa = S.form;
     a.appendChild(mk('label', '', 'Lat')); var la = document.createElement('input'); la.value = fa.lat == null ? '' : fa.lat; la.inputMode = 'decimal'; la.placeholder = '-7.5170'; la.oninput = function () { fa.lat = la.value; }; a.appendChild(la);
     b.appendChild(mk('label', '', 'Lng')); var lo = document.createElement('input'); lo.value = fa.lng == null ? '' : fa.lng; lo.inputMode = 'decimal'; lo.placeholder = '110.5934'; lo.oninput = function () { fa.lng = lo.value; }; b.appendChild(lo);
-    field(c, 'Telepon / WhatsApp cabang', 'phone', '08...', 'tel'); field(c, 'Awalan nota', 'order_prefix', 'Contoh: NSD');
+    field(c, 'Telepon / WhatsApp cabang', 'phone', '08...', 'tel'); field(c, 'Awalan nota', 'order_prefix', 'Contoh: O1');
     field(c, 'Catatan', 'notes', '');
     var ch = mk('div', 'chips'), s = mk('button', 'sv', 'Simpan'), x = mk('button', '', 'Batal'); s.type = x.type = 'button';
     s.onclick = async function () {
@@ -125,7 +125,7 @@ dcModule('BranchView', function () {
   function listCard() {
     var c = card('Daftar cabang', 'Cabang utama dan cabang yang masih punya user aktif tidak bisa dinonaktifkan.');
     S.br.forEach(function (b) {
-      var r = mk('div', 'row br'), t = mk('div', 'tx'), nm = mk('b', '', b.name), ac = mk('div', 'acts'), pill = mk('span', 'pill ' + (b.is_active ? 'on' : 'off'), b.is_active ? 'Aktif' : 'Nonaktif');
+      var r = mk('div', 'row br'), t = mk('div', 'tx'), nm = mk('b', '', (b.order_prefix ? b.order_prefix + ' · ' : '') + b.name), ac = mk('div', 'acts'), pill = mk('span', 'pill ' + (b.is_active ? 'on' : 'off'), b.is_active ? 'Aktif' : 'Nonaktif');
       t.appendChild(nm); t.appendChild(document.createElement('br')); t.appendChild(pill); t.appendChild(mk('span', 'pill dsp', b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); if (b.branch_id === S.mine) t.appendChild(mk('span', 'pill cur2', 'Cabang aktif saya'));
       t.appendChild(mk('small', '', b.branch_id + (b.order_prefix ? ' · awalan nota ' + b.order_prefix : ' · awalan nota bawaan') + (b.address ? ' · ' + b.address : '')));
       var th = mk('span', 'thm'); var lg = S.lg[b.branch_id] || ''; if (lg) { var im = document.createElement('img'); im.src = lg; im.alt = ''; th.appendChild(im); } else th.textContent = (b.name || '?').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() || '?';
@@ -282,7 +282,7 @@ dcModule('BranchView', function () {
       var g = mk('div', 'g2'), ga = mk('div'), gb = mk('div'); g.appendChild(ga); g.appendChild(gb); c.appendChild(g);
       ga.appendChild(mk('label', '', 'Lat')); var la = document.createElement('input'); la.value = b && b.lat != null ? b.lat : ''; la.inputMode = 'decimal'; la.placeholder = '-7.5170'; ga.appendChild(la);
       gb.appendChild(mk('label', '', 'Lng')); var lo = document.createElement('input'); lo.value = b && b.lng != null ? b.lng : ''; lo.inputMode = 'decimal'; lo.placeholder = '110.5934'; gb.appendChild(lo);
-      var ip = wzField(c, 'Awalan nota (1-6 huruf/angka)', 'Contoh: NSD', b && b.order_prefix);
+      var ip = wzField(c, 'Awalan nota (1-6 huruf/angka)', 'Contoh: O1', b && b.order_prefix);
       save = async function () { var r = await call('branch.save', { branch_id: wz.branch_id, name: nm, address: ia.value.trim(), map_link: im.value.trim(), lat: la.value.trim(), lng: lo.value.trim(), order_prefix: ip.value.trim() }, { quiet: true });
         if (!r.ok) { wz.msg = (r.error && r.error.message) || 'Gagal menyimpan.'; wz.ok = false; paint(); return false; } await load(); return true; };
     } else if (key === 'logo') {

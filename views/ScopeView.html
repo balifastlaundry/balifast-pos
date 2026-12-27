@@ -52,7 +52,8 @@ dcModule('ScopeView', function () {
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function skey() { return 'dc_scope:' + (S.uid || ''); }
   function actives() { return S.br.filter(function (b) { return b.is_active; }); }
-  function bname(id) { for (var i = 0; i < S.br.length; i++) if (S.br[i].branch_id === id) return S.br[i].name; return id || ''; }
+  function full(b) { return (b.order_prefix ? b.order_prefix + ' · ' : '') + b.name; }   // contoh: O1 · Royal & Wash
+  function bname(id) { for (var i = 0; i < S.br.length; i++) if (S.br[i].branch_id === id) return full(S.br[i]); return id || ''; }
   function canPick() { return actives().length > 1 && role() !== 'kurir' && (isOwner() || S.br.length > 1); }
   function showing() { return isOwner() && S.scope === 'ALL' ? '' : (S.scope && S.scope !== 'ALL' ? S.scope : S.mine); }
 
@@ -150,7 +151,7 @@ dcModule('ScopeView', function () {
       b.onclick = function () { choose(id); }; sh.appendChild(b);
     }
     if (isOwner() && !opt.only) row('ALL', 'Semua cabang', 'Pesanan, omzet, absensi, dan log dari semua cabang aktif. Untuk membuat pesanan baru atau mengatur Dispatch, pilih satu cabang.', true);
-    actives().forEach(function (b) { row(b.branch_id, b.name, b.notes ? b.notes + (b.dispatch_enabled ? ' · Dispatch aktif' : '') : (b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); });
+    actives().forEach(function (b) { row(b.branch_id, full(b), b.notes ? b.notes + (b.dispatch_enabled ? ' · Dispatch aktif' : '') : (b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); });
     var cl = mk('button', 'cl', 'Tutup'); cl.type = 'button'; cl.onclick = closeSheet; sh.appendChild(cl);
   }
   function openSheet(opt) {
@@ -198,7 +199,7 @@ dcModule('ScopeView', function () {
   DC.bname = bname;
   DC.scopePaint = function () { try { paint(); } catch (e) {} };
   DC.branchColor = function (id) { return colorOf(id)[0]; };
-  DC.branchList = function () { return actives().map(function (b) { return { branch_id: b.branch_id, name: b.name }; }); };
+  DC.branchList = function () { return actives().map(function (b) { return { branch_id: b.branch_id, name: full(b) }; }); };
   DC.myBranch = function () { return S.mine || ''; };
   DC.curBranch = function () { return showing(); };
   DC.scopePick = function (id, after) { S.after = after || null; return choose(id); };

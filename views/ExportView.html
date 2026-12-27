@@ -172,25 +172,30 @@ dcModule('ExportView', function () {
     ];
     var srcs = t.sources || {};
     Object.keys(srcs).forEach(function (k) { summary.push(['Sumber pelanggan: ' + k, srcs[k]]); });
-    var orderRows = [['No. Pesanan', 'Tanggal Dibuat', 'Pelanggan', 'WhatsApp', 'Metode Layanan', 'Status Pesanan', 'Item',
+    var orderRows = [['No. Closing', 'No. Pesanan (label tas)', 'Tanggal Dibuat', 'Pelanggan', 'WhatsApp', 'Metode Layanan', 'Status Pesanan', 'Item',
       'Subtotal', 'Diskon', 'Biaya Tambahan / Ongkir', 'Total', 'Status Bayar', 'Metode Bayar', 'Tanggal Bayar', 'Dicatat Oleh', 'Refund', 'Diterima Bersih', 'Alasan Batal', 'Catatan', 'Dibuat Oleh',
-      'Sumber', 'Lokasi', 'Jadwal Pickup', 'Estimasi Selesai', 'Jarak (km)', 'Ongkos Antar', 'Properti Partner', 'Kamar', 'Kantong CLEAN (kg)', 'Kantong TREATMENT (kg)', 'Ditimbang', 'Jumlah Kantong', 'Catatan Tambahan', 'Link Google Maps']];
+      'Sumber', 'Tempat Ambil', 'Tempat Antar', 'Jadwal Pickup', 'Estimasi Selesai', 'Jarak (km)', 'Ongkos Antar', 'Properti Partner', 'Kamar', 'Kantong CLEAN (kg)', 'Kantong TREATMENT (kg)', 'Ditimbang', 'Jumlah Kantong', 'Catatan Tambahan', 'Link Google Maps']];
     o.forEach(function (r) {
-      orderRows.push([r.order_code, { v: r.created_at, s: 'dt' }, r.customer_name, r.whatsapp, DC.FUL[r.fulfillment] || r.fulfillment, r.status, r.items,
+      orderRows.push([r.close_code || (r.status === 'Dibatalkan' ? 'BATAL' : (r.payment_status === 'Lunas' ? 'belum closing' : 'belum lunas')), r.order_code, { v: r.created_at, s: 'dt' }, r.customer_name, r.whatsapp, DC.FUL[r.fulfillment] || r.fulfillment, r.status, r.items,
         { v: r.subtotal, s: 'money' }, { v: r.discount, s: 'money' }, { v: r.extra_fee, s: 'money' }, { v: r.total, s: 'money' },
         r.payment_status, PAYM[r.payment_method] || r.payment_method, { v: r.paid_at, s: 'dt' }, r.paid_by,
         { v: r.refund, s: 'money' }, { v: r.net_paid, s: 'money' }, r.cancel_reason, r.notes, r.created_by,
-        r.source, r.location, { v: r.pickup_at, s: 'dt' }, { v: r.est_at, s: 'dt' }, r.delivery_km, { v: r.delivery_fee, s: 'money' },
+        r.source, r.location, r.deliv_location || r.location, { v: r.pickup_at, s: 'dt' }, { v: r.est_at, s: 'dt' }, r.delivery_km, { v: r.delivery_fee, s: 'money' },
         r.partner_property, r.partner_room, r.bag_clean_kg, r.bag_treat_kg, r.weighed, r.bag_count, r.extra_notes, r.map_link]);
     });
     var itemRows = [['No. Pesanan', 'Paket', 'Satuan', 'Jumlah Timbang', 'Jumlah Ditagih', 'Harga Satuan', 'Minimum', 'Subtotal']];
     data.items.forEach(function (i) {
       itemRows.push([i.order_code, i.package_name, i.unit, i.quantity, i.billed_qty, { v: i.unit_price, s: 'money' }, i.min_qty, { v: i.line_subtotal, s: 'money' }]);
     });
+    var closeRows = [['Tanggal Lunas', 'Cabang', 'Pesanan Lunas', 'Nota Batal (tidak dihitung)', 'No. Urut Awal', 'No. Urut Akhir', 'Uang Masuk Bersih', 'Tunai', 'Transfer', 'QRIS']];
+    (data.closings || []).forEach(function (c) {
+      closeRows.push([c.day.split('-').reverse().join('-'), c.branch, c.n_ok, c.n_cancel, c.n_ok ? c.first_no : '', c.n_ok ? c.last_no : '', { v: c.paid, s: 'money' }, { v: (c.methods || {}).cash || 0, s: 'money' }, { v: (c.methods || {}).transfer || 0, s: 'money' }, { v: (c.methods || {}).qris || 0, s: 'money' }]);
+    });
     return [
       { name: 'Ringkasan', header: false, widths: [44, 26], rows: summary },
-      { name: 'Pesanan', header: true, widths: [20, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36], rows: orderRows },
-      { name: 'Item', header: true, widths: [20, 28, 10, 16, 16, 16, 12, 14], rows: itemRows }
+      { name: 'Pesanan', header: true, widths: [24, 24, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 30, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36], rows: orderRows },
+      { name: 'Item', header: true, widths: [24, 28, 10, 16, 16, 16, 12, 14], rows: itemRows },
+      { name: 'Closing', header: true, widths: [14, 26, 14, 24, 16, 16, 18, 16, 16, 16], rows: closeRows }
     ];
   }
   DC.reportSheets = reportSheets;

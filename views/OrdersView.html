@@ -86,6 +86,8 @@
   .odrow.oc-soon { border-left-color:#e8590c; }
   .odrow.oc-late { border-left-color:#c0392b; }
   .odrow.oc-canc { border-left-color:#93a8b4; opacity:.8; }
+  .ocx { text-decoration:line-through; }
+  .odlv { font-size:13.5px; font-weight:600; color:#8a4b08; margin-top:4px; overflow-wrap:anywhere; }
   .odrow.oc-pt { background:#f2f8fb; border-top-color:#dfecf4; border-right-color:#dfecf4; border-bottom-color:#dfecf4; }
   .odrow.oc-paid { border-left-color:#1f74a8; } .odrow.oc-paid > .sn { background:#1f74a8; }
   .odrow.oc-pt:hover { background:#eaf3f9; }
@@ -295,7 +297,7 @@
     <div id="wgItems"></div>
     <div id="wgPartner" class="hidden">
       <label for="wgKg">Total berat (kg)</label>
-      <input id="wgKg" type="text" inputmode="decimal" placeholder="Contoh: 7,4">
+      <input id="wgKg" type="text" inputmode="decimal" placeholder="Contoh: 7,435">
       <div class="g2">
         <div><label for="wgBagC">CLEAN (kg, opsional)</label><input id="wgBagC" type="text" inputmode="decimal"></div>
         <div><label for="wgBagT">TREATMENT (kg, opsional)</label><input id="wgBagT" type="text" inputmode="decimal"></div>
@@ -596,7 +598,7 @@ dcModule('OrdersView', function () {
     if (!weighed && i.exact) return ' · belum ditimbang';
     var b = DC.billed(i.quantity, i.min_qty, i.exact);
     if (b === i.quantity) return '';
-    return b === i.min_qty && i.quantity <= i.min_qty ? ' · ditagih minimum ' + b + ' ' + i.unit : ' · ditagih ' + b + ' ' + i.unit + (i.exact ? ' (dibulatkan per 0,5 kg)' : ' (dibulatkan)');
+    return ' · ditagih minimum ' + DC.kgTxt(b) + ' ' + i.unit;
   }
 
   // ----- pemberitahuan: permintaan izin (Owner), keputusan (Admin), diskon dari Admin (Owner) -----
@@ -902,7 +904,7 @@ dcModule('OrdersView', function () {
       if (filter === 'cancelled' && !cancelled) return false;
       if (pmFilter && !matchPm(o)) return false;
       if (!q) return true;
-      var hay = (o.order_code + ' ' + o.customer_name + ' ' + o.location + ' ' + o.notes + ' ' + o.extra_notes + ' ' + o.partner_label + ' ' + o.items_summary).toLowerCase();
+      var hay = (o.order_code + ' ' + (o.close_code || '') + ' ' + o.customer_name + ' ' + o.location + ' ' + (o.deliv_location || '') + ' ' + o.notes + ' ' + o.extra_notes + ' ' + o.partner_label + ' ' + o.items_summary).toLowerCase();
       return hay.indexOf(q) >= 0 || (qd.length >= 3 && String(o.whatsapp || '').indexOf(qd) >= 0);
     });
     var so = $('odSort').value;
@@ -927,7 +929,7 @@ dcModule('OrdersView', function () {
       if (o.is_partner) row.classList.add('oc-pt');
       // kepala: kode pesanan + harga
       var head = mk('div', 'ohead');
-      var codeEl = mk('strong', 'ocode', o.order_code + (o.partner_label ? ' · ' + o.partner_label : '')); head.appendChild(codeEl);
+      var codeEl = mk('strong', 'ocode'); codeEl.appendChild(mk('span', o.status === 'Dibatalkan' ? 'ocx' : '', o.order_code)); if (o.partner_label) codeEl.appendChild(document.createTextNode(' · ' + o.partner_label)); head.appendChild(codeEl);
       if (o.is_partner) codeEl.appendChild(mk('span', 'chip-pt', '🏢 Partner'));
       if (DC.scopeAll && DC.scopeAll() && o.branch_id && DC.bname) codeEl.appendChild(mk('span', 'chip-br', '🏬 ' + DC.bname(o.branch_id)));
       head.appendChild(mk('strong', 'oprice', rp(o.total) + (needWeigh(o) ? '*' : '')));
@@ -954,7 +956,7 @@ dcModule('OrdersView', function () {
         row.appendChild(il);
       }
       // lokasi + dibuat
-      if (o.location) { var lw = mk('div', 'oloc'); var ln = mk('div'); ln.appendChild(DC.locNode(o.location, o.map_link)); lw.appendChild(ln); row.appendChild(lw); }
+      if (o.location) { var lw = mk('div', 'oloc'); var ln = mk('div'); ln.appendChild(DC.locNode(o.location, o.map_link)); if (o.deliv_location) { var dv = mk('div', 'odlv', 'Antar ke: '); dv.appendChild(DC.locNode(o.deliv_location, o.deliv_map)); ln.appendChild(dv); } lw.appendChild(ln); row.appendChild(lw); }
       row.appendChild(mk('div', 'omade', '🗓 Dibuat ' + fdate(o.created_at)));
       // jenis layanan + kotak jadwal
       var isPD = o.fulfillment === 'pickup_delivery';
@@ -1187,6 +1189,7 @@ dcModule('OrdersView', function () {
       if (o.partner_property) L.push(o.partner_property + (o.partner_room ? '\nRoom ' + o.partner_room : ''));
       else if (loc) L.push(loc);
       if (o.map_link) L.push('🗺️ ' + o.map_link);
+      if (o.deliv_location) { L.push('🏨 ANTAR KE: ' + o.deliv_location); if (o.deliv_map) L.push('🗺️ ' + o.deliv_map); }
       L.push('🛵 Pickup: ' + dw(pick));
       if (o.delivery_km) L.push('🛣️ Jarak antar: ' + o.delivery_km + ' km' + (o.delivery_fee ? ' (ongkir ' + rp(o.delivery_fee) + ')' : ' (gratis ongkir)'));
     } else {
@@ -1480,11 +1483,12 @@ dcModule('OrdersView', function () {
     show('v-orddetail');
 
     var head = mk('div', 'bar');
-    head.appendChild(mk('h2', '', o.order_code));
+    head.appendChild(mk('h2', cancelled ? 'ocx' : '', o.order_code));
     var pills = mk('div');
     pills.appendChild(DC.statusPill(o.status));
     if (p) pills.appendChild(DC.payPill(p.status, p.method, p.split));
     head.appendChild(pills); box.appendChild(head);
+    if (o.close_code) box.appendChild(mk('div', 'muted', 'No. closing: ' + o.close_code + ' (untuk laporan; label tas dan nota tetap memakai nomor di atas)'));
 
     if (cancelled) {
       var cb = 'Pesanan ini dibatalkan pada ' + fdate(o.cancelled_at) + (d.cancelled_by_name ? ' oleh ' + d.cancelled_by_name : '') + '. Alasan: ' + (o.cancel_reason || '-') + '.';
@@ -1568,6 +1572,22 @@ dcModule('OrdersView', function () {
       var ma = mk('a', 'wa', 'Buka lokasi di Google Maps'); ma.href = o.map_link; ma.target = '_blank'; ma.rel = 'noopener'; mr.appendChild(ma); box.appendChild(mr);
     }
     if (o.fulfillment === 'pickup_delivery') {
+      var dr = mk('div', 'hrow'); dr.appendChild(mk('div', 'muted', 'Tempat antar')); var dw2 = mk('div');
+      if (o.deliv_location) dw2.appendChild(DC.locNode(o.deliv_location, o.deliv_map)); else dw2.appendChild(document.createTextNode('Sama dengan tempat ambil'));
+      if (DC.isEditor() && !cancelled && !d.deleted && o.status !== 'Selesai') {
+        var db2 = mk('button', 'ghost', 'Ubah tempat antar'); db2.type = 'button'; db2.id = 'odDlvBtn'; db2.style.cssText = 'display:block;margin-top:6px;width:auto';
+        db2.onclick = function () {
+          askReason({
+            title: 'Ubah tempat antar', text: 'Laundry diambil di "' + (o.location || '-') + '". Isi kalau diantar baliknya ke tempat lain. Kosongkan untuk kembali sama dengan tempat ambil.',
+            needReason: false, go: 'Simpan tempat antar', input: { type: 'text', label: 'Tempat antar (hotel atau alamat)', value: o.deliv_location || '', max: 300 },
+            extra: { label: 'Link Google Maps tempat antar (opsional)', placeholder: 'https://maps...', value: o.deliv_map || '', caps: false },
+            run: function (val, amt, link) { return call('orders.setDeliv', { order_id: o.order_id, deliv_location: val, deliv_map: val ? link : '' }); },
+            done: function (data) { if (DC.dropHomeCache) DC.dropHomeCache(); DC.showDetail(data, 'Tempat antar disimpan.'); }
+          });
+        };
+        dw2.appendChild(db2);
+      }
+      dr.appendChild(dw2); box.appendChild(dr);
       var L0 = d.loc || {}, tr = mk('div', 'hrow'); tr.appendChild(mk('div', 'muted', 'Titik lokasi')); var tv = mk('div');
       if (L0.ok) {
         var ma2 = mk('a', 'wa', L0.lat + ', ' + L0.lng); ma2.href = 'https://www.google.com/maps?q=' + L0.lat + ',' + L0.lng; ma2.target = '_blank'; ma2.rel = 'noopener'; tv.appendChild(ma2);
@@ -1959,8 +1979,8 @@ dcModule('OrdersView', function () {
     wg = { d: d, partner: partner, request: request, rows: [] };
     $('wgTitle').textContent = (request ? 'Minta Ubah Timbangan ' : o.weighed ? 'Ubah Timbangan ' : 'Timbang ') + o.order_code;
     var info = partner
-      ? 'Pesanan partner: isi TOTAL berat semua kantong. Ditagih dibulatkan ke atas per 0,5 kg (minimum ' + d.items[0].min_qty + ' kg).' + (o.bag_count ? ' Jumlah kantong: ' + o.bag_count + '.' : '')
-      : 'Isi jumlah hasil timbangan. Kiloan dibulatkan ke atas per kg (minimum sesuai paket). Harga satuan tetap.';
+      ? 'Pesanan partner: isi TOTAL berat semua kantong. Ditagih persis sesuai timbangan (minimum ' + d.items[0].min_qty + ' kg).' + (o.bag_count ? ' Jumlah kantong: ' + o.bag_count + '.' : '')
+      : 'Isi berat persis dari timbangan, sampai 3 angka di belakang koma (contoh 4,435). Ditagih persis sesuai berat, minimum sesuai paket. Harga satuan tetap.';
     if (request) info += ' Karena pesanan sudah ' + (paid ? 'lunas' : 'ditimbang') + ', perubahan dikirim sebagai permintaan dan baru berlaku setelah Owner menyetujui.';
     $('wgInfo').textContent = info;
     var box = $('wgItems'); box.textContent = '';
@@ -2001,14 +2021,14 @@ dcModule('OrdersView', function () {
     if (wg.partner) {
       var i0 = wg.d.items[0]; kg = parseQty($('wgKg').value);
       if (!kg) { missing = true; sub = i0.line_subtotal; }
-      else { var b0 = DC.billed(kg, i0.min_qty, true); sub = Math.round(i0.unit_price * b0); }
+      else { var b0 = DC.billed(kg, i0.min_qty, true); sub = DC.lineAmt(i0.unit_price, b0); }
     } else {
       wg.rows.forEach(function (r) {
         var q = parseQty(r.inp.value);
         if (!q) { missing = true; sub += r.item.line_subtotal; r.info.textContent = 'Isi jumlah dengan angka lebih dari 0.'; return; }
-        var bq = DC.billed(q, r.item.min_qty, false), line = Math.round(r.item.unit_price * bq);
+        var bq = DC.billed(q, r.item.min_qty, false), line = DC.lineAmt(r.item.unit_price, bq);
         sub += line;
-        r.info.textContent = rp(line) + (bq !== q ? ' · ditagih ' + bq + ' ' + r.item.unit + (q <= r.item.min_qty ? ' (minimum)' : ' (dibulatkan ke atas)') : '');
+        r.info.textContent = DC.kgTxt(bq) + ' ' + r.item.unit + ' x ' + rp(r.item.unit_price) + ' = ' + rp(line) + (bq !== q ? ' (ditagih minimum)' : '');
       });
     }
     var fee = o.delivery_fee || 0, gross = sub + fee, disc;
@@ -2098,7 +2118,7 @@ dcModule('OrdersView', function () {
     var sub = 0, o = ed.d.order;
     ed.rows.forEach(function (r) {
       var i = r.item, up = Number(digits(r.pin.value) || 0);
-      sub += Math.round(up * DC.billed(i.quantity, i.min_qty, i.exact));
+      sub += DC.lineAmt(up, DC.billed(i.quantity, i.min_qty, i.exact));
     });
     var fee = o.delivery_fee || 0;
     var disc = Number(digits($('odEdDisc').value) || 0), extra = Number(digits($('odEdExtra').value) || 0);
@@ -2151,7 +2171,7 @@ dcModule('OrdersView', function () {
     $('odRsAmtWrap').classList.toggle('hidden', !o.amount);
     var xw = $('odRsXWrap'), xi = $('odRsX'), xs = $('odRsXSel'); xw.classList.toggle('hidden', !o.extra);
     if (o.extra) {
-      $('odRsXLabel').textContent = o.extra.label; xi.value = ''; xi.setAttribute('autocapitalize', o.extra.caps === false ? 'sentences' : 'characters'); xi.placeholder = o.extra.placeholder || '';
+      $('odRsXLabel').textContent = o.extra.label; xi.value = o.extra.value || ''; xi.setAttribute('autocapitalize', o.extra.caps === false ? 'sentences' : 'characters'); xi.placeholder = o.extra.placeholder || '';
       xs.innerHTML = '';
       (o.extra.options || []).forEach(function (op) { var e = document.createElement('option'); e.value = op[0]; e.textContent = op[1]; xs.appendChild(e); });
       xs.classList.toggle('hidden', !o.extra.options); xi.classList.toggle('hidden', !!o.extra.options);
