@@ -172,7 +172,7 @@ dcModule('ScopeView', function () {
       if (S.uid !== state.user.user_id) { S.uid = state.user.user_id; S.loaded = false; S.logos = {}; }
       var r = await call('branch.list', {}, { quiet: true });
       if (!r || !r.ok) return;
-      S.br = r.data.branches || []; S.mine = r.data.mine || '';
+      S.br = r.data.branches || []; S.mine = r.data.mine || ''; setTimeout(function () { window.dispatchEvent(new Event('dcbranches')); }, 0);
       var saved = lsGet(skey()), act = actives();
       if (isOwner()) {
         if (saved === 'ALL' && act.length > 1) S.scope = 'ALL';

@@ -183,7 +183,7 @@ dcModule('TampilanView', function () {
   var where = 'Pesanan', lastV = '';
   // menu aktif mengikuti halaman yang sedang terbuka
   var PG = { dcKeOv: ['Keuangan', 'Pengeluaran'], dcLpOv: ['Laporan'], dcGjOv: ['Gaji'], dcBtOv: ['Chatbot WA'], dcCpOv: ['Kampanye iklan'], dcLdOv: ['Chat masuk'], dcBrOv: ['Kelola cabang'], dcDevOv: ['Developer Options'], dcPkOv: ['Pusat Kontrol'] };
-  var VW = { 'v-ord': ['Pesanan'], 'v-orddetail': ['Pesanan'], 'v-ordnew': ['Pesanan'], 'v-weigh': ['Pesanan'], 'v-ordedit': ['Pesanan'], 'v-reqs': ['Pesanan'], 'v-reason': ['Pesanan'], 'v-cust': ['Pelanggan'], 'v-custform': ['Pelanggan'], 'v-dsp': ['Dispatch Kurir'], 'v-kur': ['Tugas saya'], 'v-abso': ['Absensi Karyawan', 'Absen'], 'v-abs': ['Absensi Karyawan', 'Absen'], 'v-users': ['Kelola Pengguna', 'Kelola Kurir'], 'v-form': ['Kelola Pengguna', 'Kelola Kurir'], 'v-set': ['Pengaturan'], 'v-pkg': ['Pengaturan'], 'v-pkform': ['Pengaturan'], 'v-biz': ['Pengaturan'], 'v-fee': ['Pengaturan'], 'v-log': ['Log Aktivitas'], 'v-home': ['Menu Utama'], 'v-help': ['Bantuan'], 'v-change': ['Ganti password'] };
+  var VW = { 'v-ord': ['Pesanan'], 'v-orddetail': ['Pesanan'], 'v-ordnew': ['Pesanan'], 'v-weigh': ['Pesanan'], 'v-ordedit': ['Pesanan'], 'v-reqs': ['Pesanan'], 'v-reason': ['Pesanan'], 'v-old': ['Order sistem lama'], 'v-cust': ['Pelanggan'], 'v-custform': ['Pelanggan'], 'v-dsp': ['Dispatch Kurir'], 'v-kur': ['Tugas saya'], 'v-abso': ['Absensi Karyawan', 'Absen'], 'v-abs': ['Absensi Karyawan', 'Absen'], 'v-users': ['Kelola Pengguna', 'Kelola Kurir'], 'v-form': ['Kelola Pengguna', 'Kelola Kurir'], 'v-set': ['Pengaturan'], 'v-pkg': ['Pengaturan'], 'v-pkform': ['Pengaturan'], 'v-biz': ['Pengaturan'], 'v-fee': ['Pengaturan'], 'v-log': ['Log Aktivitas'], 'v-home': ['Menu Utama'], 'v-help': ['Bantuan'], 'v-change': ['Ganti password'] };
   function locate(its) {
     var hit = VW[lastV] || []; Object.keys(PG).forEach(function (id) { var e = document.getElementById(id); if (e && e.classList.contains('on')) hit = PG[id]; });
     where = hit.filter(function (n) { return its.some(function (x) { return x[1] === n; }); })[0] || '';
@@ -195,7 +195,7 @@ dcModule('TampilanView', function () {
     var lg = mk('div', 'lg'), im = document.createElement('img'); im.src = 'logo-nota.png?v=1'; im.alt = ''; lg.appendChild(im); lg.appendChild(mk('span', '', 'Bali Fast Laundry')); side.appendChild(lg);
     its.forEach(function (it) {
       if (it.h) { side.appendChild(mk('div', 'gh', it.h)); return; }
-      var b = mk('button', it[1] === where ? 'on' : ''); b.type = 'button'; b.appendChild(mk('span', '', it[0])); b.appendChild(document.createTextNode(it[1])); if (it[3]) b.appendChild(mk('span', 'bd', String(it[3])));
+      var b = mk('button', (it[1] === where ? 'on ' : '') + (it[4] === 'old' ? 'old' : '')); b.type = 'button'; b.appendChild(mk('span', '', it[0])); b.appendChild(document.createTextNode(it[1])); if (it[3]) b.appendChild(mk('span', 'bd', String(it[3])));
       b.onclick = function () { it[2](); }; side.appendChild(b);
     });
     side.scrollTop = keep; bot.textContent = '';
@@ -212,7 +212,7 @@ dcModule('TampilanView', function () {
   var ob = new MutationObserver(draw);
   function watch() { Object.keys(PG).forEach(function (id) { var e = document.getElementById(id); if (e && !e.__bf) { e.__bf = 1; ob.observe(e, { attributes: true, attributeFilter: ['class'] }); } }); } watch(); setTimeout(watch, 600); setTimeout(watch, 2500);
   function top() { if (brand) document.documentElement.style.setProperty('--bfTop', Math.round(brand.getBoundingClientRect().height) + 'px'); }
-  window.addEventListener('resize', top); window.addEventListener('dcscope', draw); setTimeout(top, 800);
+  window.addEventListener('resize', top); window.addEventListener('dcscope', draw); window.addEventListener('dcbranches', draw); setTimeout(top, 800);
 
   // ---- layar Pesanan: periode dan saringan dilipat, tab cepat dengan jumlah ----
   var bar = v.querySelector('.bar'), per = mk('button', '', 'Hari ini'); per.id = 'bfPer'; per.type = 'button'; per.setAttribute('aria-expanded', 'false'); bar.insertBefore(per, bar.querySelector('.acts'));

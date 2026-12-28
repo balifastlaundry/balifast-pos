@@ -1,0 +1,85 @@
+<style id="bfOldCss">
+/* Order sistem lama: semua serba oranye supaya tidak tertukar dengan pesanan Bali Fast */
+#v-old { --o1:#ffe6cc; --o2:#f6b26b; --o3:#8a3d06; border:1px solid var(--o2); border-top:5px solid var(--o2); }
+#v-old h2 { color:var(--o3); }
+#v-old .ket { background:#fff3e6; border:1px solid #f8d3b0; color:#6f3a0c; border-radius:10px; padding:11px 13px; font-size:14px; line-height:1.5; margin:8px 0 4px; }
+#v-old .tw { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; } #v-old .tw > div { min-width:0; } @media (max-width:420px) { #v-old .tw { grid-template-columns:1fr; } }
+#v-old .pil { display:flex; flex-wrap:wrap; gap:8px; } #v-old .pil button { width:auto; margin:0; min-height:46px; padding:8px 18px; background:#fff; color:var(--ink); border:1px solid var(--line2); border-radius:8px; font-size:15px; } #v-old .pil button.on { background:var(--o1); border-color:var(--o2); color:var(--o3); font-weight:750; }
+#v-old #olSave { background:#ffcf9e; color:#6b2f04; min-height:50px; } #v-old #olAmt { font-size:20px; font-weight:750; }
+#v-old .per { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; } #v-old .per button { width:auto; margin:0; min-height:40px; padding:7px 13px; font-size:14px; background:#fff; border:1px solid var(--line2); color:var(--ink); border-radius:7px; } #v-old .per button.on { background:var(--o1); border-color:var(--o2); color:var(--o3); }
+#v-old .sum { background:#fff3e6; border-radius:10px; padding:12px 14px; font-size:14px; color:#6f3a0c; } #v-old .sum b { font-size:20px; color:var(--o3); display:block; font-variant-numeric:tabular-nums; } #v-old .sum div { display:flex; justify-content:space-between; gap:10px; margin-top:4px; }
+#v-old .olr { border-top:1px solid var(--line); padding:11px 0; } #v-old .olr .a { display:flex; justify-content:space-between; gap:10px; font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; } #v-old .olr .c { font-size:13px; color:var(--mute); margin-top:2px; overflow-wrap:anywhere; } #v-old .olr .acts { margin-top:7px; } #v-old .olt { display:inline-block; background:var(--o1); color:var(--o3); border-radius:5px; font-size:12.5px; font-weight:700; padding:2px 8px; margin-right:6px; }
+.oldlink { display:flex; align-items:center; gap:10px; width:100%; margin:12px 0 0; padding:11px 13px; background:#fff3e6 !important; border:1px solid #f6b26b !important; color:#8a3d06 !important; border-radius:9px; font-size:14px; font-weight:650; text-align:left; box-shadow:none; }
+#dcNav button.it.old, #dcNav button.it.old .lbl, #dcNav button.it.old .lbl small, #dcNav button.it.old .ic { color:#a34f12 !important; } #dcNav button.it.old { background:#fff3e6 !important; }
+#bfSide button.old { color:#a34f12 !important; background:#fff0e0; } #bfSide button.old:hover { background:#ffe3c7; } #bfSide button.old.on { background:#ffd9b0; box-shadow:0 0 0 1px #f6b26b; }
+</style>
+<script>
+dcModule('OldView', function () {
+  var DC = window.DC, rp = DC.rp, digits = DC.digits;
+  var MT = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
+  var S = { per: 'today', data: null, form: null };
+  var v = mk('div', 'card hidden'); v.id = 'v-old'; document.getElementById('dcWrap').appendChild(v); VIEWS.push('v-old');
+  function today() { return new Date(Date.now() + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10); }
+  function add(s, n) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
+  function range() { var t = today(); return S.per === '7' ? [add(t, -6), t] : S.per === 'month' ? [t.slice(0, 8) + '01', t] : [t, t]; }
+  function branches() {   // outlet yang masih punya daftar WhatsApp lama
+    var c = DC.curBranch && DC.curBranch(), l = DC.branchList ? DC.branchList() : [];
+    return l.filter(function (b) { return (!c || b.branch_id === c) && DC.brandsOf(b.branch_id).length; });
+  }
+  DC.hasOld = function () { return (DC.branchList ? DC.branchList() : []).some(function (b) { return DC.brandsOf(b.branch_id).length; }); };
+  function fresh() { var b = branches()[0], bs = b ? DC.brandsOf(b.branch_id) : []; return { old_id: '', branch_id: b ? b.branch_id : '', brand: bs.length === 1 ? bs[0].name : '', customer: '', n: '1', amount: '', method: '', paid_on: today(), note: '' }; }
+  function pills(host, list, cur, on) { var w = mk('div', 'pil'); list.forEach(function (x) { var b = mk('button', x[0] === cur ? 'on' : '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === cur)); b.onclick = function () { on(x[0]); draw(); }; w.appendChild(b); }); host.appendChild(w); }
+  function inp(host, id, lab, val, set, o) { o = o || {}; host.appendChild(mk('label', '', lab)).htmlFor = id; var i = document.createElement('input'); i.id = id; i.type = o.type || 'text'; if (o.mode) i.inputMode = o.mode; if (o.max) i.maxLength = o.max; if (o.ph) i.placeholder = o.ph; if (o.maxd) i.max = o.maxd; i.value = val; i.oninput = function () { set(i.value, i); }; host.appendChild(i); return i; }
+  function draw(msg, ok) {
+    var F = S.form, y = window.scrollY; v.textContent = '';
+    v.appendChild(mk('h2', '', 'Order sistem lama'));
+    v.appendChild(mk('div', 'ket', 'Khusus order yang masuk dari WhatsApp lama. Catat kalau uangnya sudah diterima, langsung masuk Keuangan Bali Fast. Order dari WhatsApp baru tetap dicatat di menu Pesanan.'));
+    var bl = branches();
+    if (!bl.length) { v.appendChild(mk('div', 'muted', 'Tidak ada WhatsApp lama yang terdaftar di outlet ini.')); return; }
+    if (F.old_id) v.appendChild(mk('div', 'info', 'Mengubah catatan ' + F.old_id));
+    if (bl.length > 1) { v.appendChild(mk('label', '', 'Outlet')).htmlFor = 'olBr'; var sb = document.createElement('select'); sb.id = 'olBr'; bl.forEach(function (b) { sb.appendChild(new Option(b.name, b.branch_id)); }); sb.value = F.branch_id; sb.onchange = function () { F.branch_id = sb.value; var z = DC.brandsOf(F.branch_id); F.brand = z.length === 1 ? z[0].name : ''; draw(); }; v.appendChild(sb); }
+    v.appendChild(mk('label', '', 'Masuk dari WhatsApp lama yang mana?'));
+    pills(v, DC.brandsOf(F.branch_id).map(function (b) { return [b.name, b.name]; }), F.brand, function (x) { F.brand = x; });
+    var am = inp(v, 'olAmt', 'Total uang diterima (Rp)', F.amount ? Number(F.amount).toLocaleString('id-ID') : '', function (x, i) { F.amount = digits(x); i.value = F.amount ? Number(F.amount).toLocaleString('id-ID') : ''; }, { mode: 'numeric', max: 15, ph: '0' });
+    v.appendChild(mk('label', '', 'Cara bayar')); pills(v, [['cash', 'Tunai'], ['transfer', 'Transfer'], ['qris', 'QRIS']], F.method, function (x) { F.method = x; });
+    var t1 = mk('div', 'tw'), a = mk('div'), b = mk('div'); t1.appendChild(a); t1.appendChild(b); v.appendChild(t1);
+    inp(a, 'olN', 'Jumlah order', F.n, function (x, i) { F.n = digits(x); i.value = F.n; }, { mode: 'numeric', max: 3 }); inp(b, 'olD', 'Tanggal bayar', F.paid_on, function (x) { F.paid_on = x; }, { type: 'date', maxd: today() });
+    v.appendChild(mk('div', 'muted', 'Boleh satu per satu, atau digabung per hari: isi jumlah ordernya dan total uangnya.'));
+    inp(v, 'olC', 'Nama pelanggan (opsional)', F.customer, function (x) { F.customer = x; }, { max: 120 }); inp(v, 'olK', 'Catatan (opsional)', F.note, function (x) { F.note = x; }, { max: 300 });
+    var sv = mk('button', '', F.old_id ? 'Simpan perubahan' : 'Simpan'), m = mk('div', 'msg', msg || ''); sv.id = 'olSave'; sv.type = 'button'; m.id = 'olMsg'; if (ok) m.style.color = '#067647';
+    sv.onclick = async function () {
+      var e = !F.brand ? 'Pilih WhatsApp lama yang mana.' : !(Number(F.amount) > 0) ? 'Isi total uang yang diterima.' : !F.method ? 'Pilih cara bayar.' : !(Number(F.n) > 0) ? 'Jumlah order minimal 1.' : !F.paid_on ? 'Isi tanggal bayar.' : '';
+      if (e) { m.style.color = ''; m.textContent = e; return; }
+      busy(sv, true, 'Menyimpan...'); var r = await call('old.save', { old_id: F.old_id, branch_id: F.branch_id, brand: F.brand, customer: F.customer, n: F.n, amount: Number(F.amount), method: F.method, paid_on: F.paid_on, note: F.note }); busy(sv, false, F.old_id ? 'Simpan perubahan' : 'Simpan');
+      if (!r.ok) { m.style.color = ''; handleErr(r, 'olMsg'); return; }
+      var keep = F, txt = F.old_id ? 'Perubahan disimpan.' : 'Tersimpan: ' + F.brand + ' ' + rp(Number(F.amount)) + '.'; S.form = fresh(); S.form.branch_id = keep.branch_id; S.form.brand = keep.brand; if (DC.dropHomeCache) DC.dropHomeCache(); await load(); draw(txt, true);
+    };
+    v.appendChild(sv); if (F.old_id) { var cx = mk('button', 'ghost', 'Batal mengubah'); cx.type = 'button'; cx.onclick = function () { S.form = fresh(); draw(); }; v.appendChild(cx); } v.appendChild(m);
+    // daftar
+    v.appendChild(mk('h3', '', 'Yang sudah dicatat')); var pr = mk('div', 'per'); [['today', 'Hari ini'], ['7', '7 hari'], ['month', 'Bulan ini']].forEach(function (x) { var q = mk('button', S.per === x[0] ? 'on' : '', x[1]); q.type = 'button'; q.onclick = async function () { S.per = x[0]; await load(); draw(); }; pr.appendChild(q); }); v.appendChild(pr);
+    var D = S.data, R = (D && D.rows) || [], tot = 0, n = 0; R.forEach(function (x) { tot += Number(x.amount); n += x.n; });
+    var sm = mk('div', 'sum', 'Total dari WhatsApp lama'); sm.appendChild(mk('b', '', rp(tot))); ((D && D.brands) || []).forEach(function (x) { var l = mk('div'); l.appendChild(mk('span', '', x.brand + ', ' + x.orders + ' order')); l.appendChild(mk('span', '', rp(x.income))); sm.appendChild(l); }); v.appendChild(sm);
+    if (!R.length) v.appendChild(mk('p', 'muted', 'Belum ada catatan pada periode ini.'));
+    R.forEach(function (x) {
+      var e = mk('div', 'olr'), h = mk('div', 'a'), l = mk('span'); l.appendChild(mk('span', 'olt', x.brand)); l.appendChild(document.createTextNode(x.customer || (x.n > 1 ? x.n + ' order' : 'Tanpa nama'))); h.appendChild(l); h.appendChild(mk('span', '', rp(x.amount))); e.appendChild(h);
+      e.appendChild(mk('div', 'c', dmy(x.paid_on) + ' · ' + MT[x.method] + (x.n > 1 ? ' · ' + x.n + ' order' : '') + (bl.length > 1 ? ' · ' + DC.bname(x.branch_id) : '') + ' · dicatat ' + (x.by_name || '-') + (x.note ? ' · ' + x.note : '')));
+      if (x.can_edit) {
+        var ac = mk('div', 'acts'), ed = mk('button', 'sm', 'Ubah'), dl = mk('button', 'sm dng', 'Hapus'); ed.type = dl.type = 'button';
+        ed.onclick = function () { S.form = { old_id: x.old_id, branch_id: x.branch_id, brand: x.brand, customer: x.customer, n: String(x.n), amount: String(Math.round(x.amount)), method: x.method, paid_on: x.paid_on, note: x.note }; draw(); window.scrollTo(0, 0); };
+        dl.onclick = function () { DC.askReason({ title: 'Hapus catatan?', text: x.brand + ' ' + rp(x.amount) + ' tanggal ' + dmy(x.paid_on) + ' keluar dari Keuangan.', needReason: true, label: 'Alasan', go: 'Hapus', danger: true, back: function () { DC.openOld(); }, run: function (why) { return call('old.delete', { old_id: x.old_id, reason: why }); }, done: function () { if (DC.dropHomeCache) DC.dropHomeCache(); DC.openOld('Catatan dihapus.'); } }); };
+        ac.appendChild(ed); ac.appendChild(dl); e.appendChild(ac);
+      }
+      v.appendChild(e);
+    });
+    if (am && msg === undefined) window.scrollTo(0, y);
+  }
+  async function load() { var g = range(), r = await call('old.list', { from: g[0], to: g[1] }, { quiet: true }); if (r.ok) S.data = r.data; else { S.data = null; if (r.error && r.error.code === 'AUTH') goLogin(r.error.message); } }
+  DC.openOld = async function (msg) { S.form = fresh(); S.data = null; draw(msg || '', true); show('v-old'); window.scrollTo(0, 0); await load(); if (!v.classList.contains('hidden')) draw(msg || '', true); };
+  // jalan pintas di form Pesanan Baru supaya order WhatsApp lama tidak salah masuk
+  var on = document.getElementById('v-ordnew'); if (on) {
+    var k = mk('button', 'oldlink', 'Order dari WhatsApp lama? Catat di Order sistem lama'); k.type = 'button'; k.onclick = function () { DC.openOld(); }; on.insertBefore(k, on.children[1]);
+    var _s = window.show; window.show = show = function (id) { _s(id); if (id === 'v-ordnew') k.classList.toggle('hidden', !DC.hasOld()); };
+  }
+});
+</script>

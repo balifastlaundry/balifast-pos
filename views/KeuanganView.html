@@ -193,6 +193,7 @@ dcModule('KeuanganView', function () {
     bars(m, Object.keys(R.by_method).map(function (k) { return [k, R.by_method[k]]; }).filter(function (x) { return x[1] !== 0; }).concat([]), '');
     if (!m.querySelector('.ln')) m.appendChild(mk('div', 'mut', 'Belum ada pembayaran lunas pada periode ini.'));
     H.appendChild(m);
+    if ((R.old_brands || []).length) { var ob = mk('div', 'card'); ob.style.cssText = 'border-left:5px solid #f6b26b'; var oh = mk('h3', '', 'Dari Order sistem lama'); oh.style.color = '#a34f12'; ob.appendChild(oh); ob.appendChild(mk('div', 'mut', 'Uang dari WhatsApp lama, sudah termasuk di Pemasukan.')); bars(ob, R.old_brands.map(function (x) { return [x.brand + ' (' + x.orders + ' order)', Number(x.income)]; }), ''); H.appendChild(ob); }
     var cats = byTitle(K.E && K.E.rows);
     var e = mk('div', 'card'); e.appendChild(mk('h3', '', 'Rincian pengeluaran')); if (cats.length) bars(e, cats, 'ex'); else e.appendChild(mk('div', 'mut', 'Belum ada pengeluaran tercatat pada periode ini.')); H.appendChild(e);
     var pb = R.per_branch || [];
@@ -222,6 +223,7 @@ dcModule('KeuanganView', function () {
     var sum = [['Laporan Keuangan', 'Bali Fast Laundry'], ['Cakupan', scopeLabel()], ['Periode', rg[0] + ' s/d ' + rg[1]], ['Pemasukan kotor', { v: R.income_gross, s: M }], ['Refund', { v: R.refund, s: M }],
       ['Pemasukan bersih', { v: R.income, s: M }], ['Pengeluaran', { v: R.expense, s: M }], ['Laba (selisih)', { v: R.net, s: M }], ['', ''], ['Pemasukan per metode', '']];
     Object.keys(R.by_method).forEach(function (k) { sum.push(['  ' + k, { v: R.by_method[k], s: M }]); });
+    if ((R.old_brands || []).length) { sum.push(['', ''], ['Dari Order sistem lama (sudah termasuk pemasukan)', '']); R.old_brands.forEach(function (x) { sum.push(['  ' + x.brand + ' (' + x.branch + ')', { v: Number(x.income), s: M }]); }); }
     sum.push(['', ''], ['Rincian pengeluaran', '']); byTitle(er.data.rows).forEach(function (x) { sum.push(['  ' + x[0], { v: x[1], s: M }]); });
     sum.push(['', ''], ['Belum dibayar (semua waktu)', { v: R.unpaid_total, s: M }], ['Setoran kurir menunggu', { v: R.courier_cash_waiting, s: M }]);
     var pc = [['Cabang', 'Pemasukan', 'Pengeluaran', 'Laba']]; (R.per_branch || []).forEach(function (b) { pc.push([b.name, { v: b.income, s: M }, { v: b.expense, s: M }, { v: b.net, s: M }]); });

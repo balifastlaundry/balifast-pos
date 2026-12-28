@@ -112,10 +112,10 @@ dcModule('BranchView', function () {
     x.onclick = function () { S.form = null; S.msg = ''; paint(); };
     ch.appendChild(s); ch.appendChild(x); c.appendChild(ch);
     if (f.branch_id) {
-      c.appendChild(mk('label', '', 'Brand di cabang ini')); c.appendChild(mk('div', 'sub', 'Nama dan nomor WhatsApp tiap brand. Dipakai untuk menandai pesanan dan laporan per brand.'));
+      c.appendChild(mk('label', '', 'WhatsApp lama di cabang ini')); c.appendChild(mk('div', 'sub', 'Dipakai di menu Order sistem lama. Kalau masa transisi selesai, kosongkan semua namanya di tiap outlet: menunya hilang sendiri, catatan lama tetap tersimpan.'));
       var L = (f.brands || []).slice(), rowsB = []; while (L.length < Math.max(2, (f.brands || []).length + 1)) L.push({ name: '', wa: '' });
       L.slice(0, 6).forEach(function (b, i) { var w = mk('div', 'g2'), n = document.createElement('input'), t = document.createElement('input'); n.value = b.name; n.maxLength = 20; n.placeholder = 'Nama brand'; n.setAttribute('aria-label', 'Nama brand ' + (i + 1)); t.value = b.wa; t.inputMode = 'tel'; t.placeholder = 'Nomor WhatsApp'; t.setAttribute('aria-label', 'WhatsApp brand ' + (i + 1)); n.className = 'bdN'; t.className = 'bdW'; w.appendChild(n); w.appendChild(t); c.appendChild(w); rowsB.push([n, t]); });
-      var bs = mk('button', 'sv', 'Simpan brand'), bm = mk('div', 'sub'); bs.type = 'button'; bs.id = 'dcBdSave'; c.appendChild(bs); c.appendChild(bm);
+      var bs = mk('button', 'sv', 'Simpan WhatsApp lama'), bm = mk('div', 'sub'); bs.type = 'button'; bs.id = 'dcBdSave'; c.appendChild(bs); c.appendChild(bm);
       bs.onclick = async function () { var r = await call('branch.brands', { brand_branch: f.branch_id, brands: rowsB.map(function (q) { return { name: q[0].value, wa: q[1].value }; }) }, { quiet: true }); if (!r.ok) { bm.textContent = (r.error && r.error.message) || 'Gagal menyimpan brand.'; return; } if (DC.refreshBranches) await DC.refreshBranches(); S.form = null; S.msg = 'Brand tersimpan.'; S.msgOk = true; await load(); paint(); };
     }
     return c;

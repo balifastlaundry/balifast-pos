@@ -637,7 +637,7 @@ dcModule('SalesView', function () {
     $('slNoPickWrap').classList.remove('hidden');
     $('slNoWb').checked = true;
     dtPick.clear(); dtDel.clear(); delManual = false; dtDk.clear(); $('slNoDk').value = ''; $('slNoDkW').classList.add('hidden');
-    var brs = DC.brandsOf ? DC.brandsOf((DC.curBranch && DC.curBranch()) || (DC.myBranch && DC.myBranch())) : [];
+    var brs = [];   // brand lama tidak dipakai di pesanan baru; order WhatsApp lama dicatat di Order sistem lama
     $('slNoBr').textContent = ''; if (brs.length > 1) $('slNoBr').appendChild(new Option('Pilih brand', '')); brs.forEach(function (b) { $('slNoBr').appendChild(new Option(b.name, b.name)); });
     $('slNoBrW').classList.toggle('hidden', brs.length < 2);
     $('slNoExtra').value = ''; $('slNoMap').value = ''; $('slNoDlv').value = ''; $('slNoNotes').value = '';

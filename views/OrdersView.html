@@ -1664,7 +1664,7 @@ dcModule('OrdersView', function () {
     if (d.customer.address) cRow.appendChild(mk('div', 'muted', d.customer.address));
     box.appendChild(cRow);
     var bts = DC.brandsOf ? DC.brandsOf(o.branch_id) : [], canE = DC.isEditor() && !cancelled && !d.deleted && o.status !== 'Selesai';
-    if (o.brand_tag || bts.length) {
+    if (o.brand_tag) {
       var bk = DC.kv('Brand', o.brand_tag || 'Belum ditandai'); box.appendChild(bk);
       if (canE && bts.length > 1) { var bz = mk('button', 'ghost', 'Ubah brand'); bz.type = 'button'; bz.id = 'odBrBtn'; bz.style.cssText = 'display:block;margin-top:6px;width:auto';
         bz.onclick = function () { modalAsk({ title: 'Brand pesanan ini', text: 'Order ini masuk lewat WhatsApp brand yang mana?', buttons: bts.map(function (b) { return { label: b.name, value: b.name }; }), cancel: 'Batal' }).then(async function (v) {

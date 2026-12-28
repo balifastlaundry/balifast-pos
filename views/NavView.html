@@ -102,6 +102,7 @@ dcModule('NavView', function () {
       var op = [];
       if (DC.canSee && DC.canSee()) op.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) op.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
+      if (DC.openOld && oa && DC.hasOld && DC.hasOld()) op.push(['📥', 'Order sistem lama', function () { DC.openOld(); }, 0, 'old', 'Dari WhatsApp lama']);
       if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Cabang: pilih saat dibuka' : 'Cabang: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
       grp('Operasional', op);
       var tm = [];
