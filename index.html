@@ -711,7 +711,7 @@ window.DC_EMOJI_ICON={"➕":"plus","✓":"check","📍":"map-pin","📷":"camera
     if (one) {
       var s1 = $('fBr1'); s1.textContent = '';
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— pilih cabang —'; s1.appendChild(o0);
-      brAll.forEach(function (b) { if (!b.is_active && b.branch_id !== form.br1) return; var o = document.createElement('option'); o.value = b.branch_id; o.textContent = b.name + (b.is_active ? '' : ' (nonaktif)'); s1.appendChild(o); });
+      brAll.forEach(function (b) { if (!b.is_active && b.branch_id !== form.br1) return; var o = document.createElement('option'); o.value = b.branch_id; o.textContent = DC.oname(b) + (b.is_active ? '' : ' (nonaktif)'); s1.appendChild(o); });
       s1.value = form.br1 || ''; s1.onchange = function () { form.br1 = s1.value; };
       return;
     }
@@ -720,7 +720,7 @@ window.DC_EMOJI_ICON={"➕":"plus","✓":"check","📍":"map-pin","📷":"camera
       var l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:500';
       var c = document.createElement('input'); c.type = 'checkbox'; c.style.cssText = 'width:auto;margin:0'; c.checked = form.brPick.indexOf(b.branch_id) >= 0; c.value = b.branch_id;
       c.onchange = function () { var i = form.brPick.indexOf(b.branch_id); if (c.checked && i < 0) form.brPick.push(b.branch_id); if (!c.checked && i >= 0) form.brPick.splice(i, 1); };
-      l.appendChild(c); l.appendChild(document.createTextNode(b.name + (b.is_active ? '' : ' (nonaktif)'))); box.appendChild(l);
+      l.appendChild(c); l.appendChild(document.createTextNode(DC.oname(b) + (b.is_active ? '' : ' (nonaktif)'))); box.appendChild(l);
     });
   }
   $('btnFormBack').onclick = function () { openUsers(); };
@@ -869,7 +869,7 @@ window.DC_EMOJI_ICON={"➕":"plus","✓":"check","📍":"map-pin","📷":"camera
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261228-BF16';
+  var CLIENT_BUILD = '20261228-BF17';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -919,8 +919,8 @@ window.DC_EMOJI_ICON={"➕":"plus","✓":"check","📍":"map-pin","📷":"camera
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TampilanView'];
-  var V = window.DC_BUILD || '20261228-BF16';
-  window.DC_BUILD_ID = '20261228-BF16';
+  var V = window.DC_BUILD || '20261228-BF17';
+  window.DC_BUILD_ID = '20261228-BF17';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
