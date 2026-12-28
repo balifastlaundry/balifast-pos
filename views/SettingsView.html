@@ -103,7 +103,7 @@ dcModule('SettingsView', function () {
   function renderPkgs() {
     var box = $('pkList'); box.textContent = '';
     if (!pk.packages.length) { box.appendChild(mk('p', 'muted', 'Belum ada paket.')); return; }
-    pk.services.forEach(function (s) {
+    pk.services.filter(function (x) { return x.is_active !== false; }).forEach(function (s) {
       var list = pk.packages.filter(function (p) { return p.service_id === s.service_id; });
       if (!list.length) return;
       box.appendChild(mk('h3', 'pkgsec', s.name + ' (per ' + s.unit + ')'));
@@ -146,7 +146,7 @@ dcModule('SettingsView', function () {
     $('pfTitle').textContent = mode === 'create' ? 'Paket baru' : 'Edit paket';
     $('pfSvcWrap').classList.toggle('hidden', mode !== 'create');
     $('pfSvc').textContent = '';
-    pk.services.forEach(function (x) { var op = document.createElement('option'); op.value = x.service_id; op.textContent = x.name + ' (per ' + x.unit + ')'; $('pfSvc').appendChild(op); });
+    pk.services.filter(function (x) { return x.is_active !== false; }).forEach(function (x) { var op = document.createElement('option'); op.value = x.service_id; op.textContent = x.name + ' (per ' + x.unit + ')'; $('pfSvc').appendChild(op); });
     $('pfName').value = p ? p.name : '';
     $('pfPrice').value = p ? String(p.unit_price) : '';
     $('pfMin').value = p ? String(p.min_qty) : '1';

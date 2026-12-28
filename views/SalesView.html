@@ -195,10 +195,10 @@
 
       <div class="bub" style="border-left-color:#1b4056">
         <div class="bt" style="color:#1b4056">💰 Ringkasan</div>
-        <div class="tot"><span>Subtotal (sementara)</span><span id="slNoSub">Rp 0</span></div>
+        <div class="tot"><span>Subtotal</span><span id="slNoSub">Rp 0</span></div>
         <div class="tot hidden" id="slNoFeeRow"><span id="slNoFeeL">Biaya antar</span><span id="slNoFee">Rp 0</span></div>
-        <div class="tot big"><span>Total (sementara)</span><span id="slNoTotal">Rp 0</span></div>
-        <div class="muted" style="margin-top:6px">Harga paket kiloan di atas adalah harga sementara. Pesanan wajib ditimbang dulu di outlet agar harga final (persis sesuai timbangan, minimum sesuai paket), baru bisa dilunasi atau diselesaikan. Diskon diisi saat menimbang. Pembayaran tanpa DP.</div>
+        <div class="tot big"><span>Total</span><span id="slNoTotal">Rp 0</span></div>
+        <div class="muted" style="margin-top:6px">Total paket kiloan baru muncul setelah ditimbang di outlet (persis sesuai timbangan, minimum sesuai paket), baru bisa dilunasi atau diselesaikan. Diskon diisi saat menimbang. Pembayaran tanpa DP.</div>
       </div>
 
       <button id="btnSlNoSave">Simpan pesanan</button>
@@ -745,7 +745,7 @@ dcModule('SalesView', function () {
     var el = mk('div', 'irow');
     var sel = document.createElement('select');
     var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Pilih paket...'; sel.appendChild(o0);
-    pk.services.filter(function (s) { return s.code !== 'partner'; }).forEach(function (s) {
+    pk.services.filter(function (s) { return s.code !== 'partner' && s.is_active !== false && pk.packages.some(function (p) { return p.service_id === s.service_id; }); }).forEach(function (s) {
       var g = document.createElement('optgroup'); g.label = s.name + ' (per ' + s.unit + ')';
       pk.packages.filter(function (p) { return p.service_id === s.service_id; }).forEach(function (p) {
         var o = document.createElement('option');
@@ -811,7 +811,7 @@ dcModule('SalesView', function () {
   }
 
   function recalc() {
-    var sub = 0, fee = 0;
+    var sub = 0, fee = 0, kgAny = false;
     if (orderMode === 'partner') {
       var pp0 = partnerPkg(), bags = parseInt(digits($('slPtBags').value) || '0', 10);
       sub = pp0 ? Math.round(Number(digits($('slPtPrice').value) || 0) * pp0.min_qty) : 0;
@@ -825,8 +825,8 @@ dcModule('SalesView', function () {
         var u = unitOf(p.service_id);
         if (u === 'kg') {
           var pr0 = Number(digits(r.price.value) || 0), l0 = Math.round(pr0 * p.min_qty);
-          sub += l0;
-          r.info.textContent = 'Harga paket ' + rp(pr0) + '/kg · sementara ' + rp(l0) + ' (minimum ' + p.min_qty + ' kg) · WAJIB ditimbang untuk harga final · ' + dur(p.duration_minutes);
+          sub += l0; kgAny = true;
+          r.info.textContent = 'Harga paket ' + rp(pr0) + '/kg, minimum ' + p.min_qty + ' kg. Total muncul setelah ditimbang · ' + dur(p.duration_minutes);
           return;
         }
         if (!q) { r.info.textContent = 'Minimum ' + p.min_qty + ' ' + u + ' · ' + dur(p.duration_minutes); return; }
@@ -836,11 +836,12 @@ dcModule('SalesView', function () {
       });
     }
     var disc = 0, extra = Number(digits($('slNoExtra').value) || 0);
-    $('slNoSub').textContent = rp(sub);
+    if (orderMode === 'partner') kgAny = true;
+    $('slNoSub').textContent = kgAny ? 'Belum ditimbang' : rp(sub);
     $('slNoFeeRow').classList.toggle('hidden', !(kmApplies() && Number($('slNoKm').value) > 0));
     $('slNoFeeL').textContent = 'Biaya antar' + (Number($('slNoKm').value) > 0 ? ' (sampai ' + Number($('slNoKm').value) + ' km)' : '');
     $('slNoFee').textContent = fee ? rp(fee) : 'Gratis';
-    $('slNoTotal').textContent = rp(Math.max(sub - disc + extra + fee, 0));
+    $('slNoTotal').textContent = kgAny ? 'Setelah ditimbang' : rp(Math.max(sub - disc + extra + fee, 0));
   }
 
   // Tampilkan kesalahan dengan jelas: pesan merah di dekat tombol, kolom yang salah diberi bingkai merah dan digulir ke layar.
@@ -904,6 +905,7 @@ dcModule('SalesView', function () {
     var res = await call('orders.create', payload);
     busy(b, false, 'Simpan pesanan');
     if (!res.ok) { handleErr(res, 'slNoMsg'); if (res.error && res.error.code !== 'AUTH') fail(res.error.message); return; }
+    DC.repWait(res.data.order.order_id, true);
     DC.showDetail(res.data, 'Pesanan berhasil dibuat.');
   };
 
