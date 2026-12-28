@@ -93,9 +93,11 @@
   button.repwait { background:#17683f !important; color:#fff !important; border-color:#17683f !important; animation:repPulse 1.3s ease-in-out infinite; }
   @keyframes repPulse { 0%,100% { box-shadow:0 0 0 0 rgba(23,104,63,.55); } 50% { box-shadow:0 0 0 11px rgba(23,104,63,0); } }
   @media (prefers-reduced-motion:reduce) { button.repwait { animation:none; outline:3px solid #9fd3b6; } }
-  #odRepOv { position:fixed; inset:0; z-index:110; background:rgba(20,52,71,.5); display:flex; align-items:center; justify-content:center; padding:16px; }
-  #odRepOv .rb { background:#fff; border-radius:18px; padding:18px; width:100%; max-width:480px; max-height:92vh; overflow:auto; box-sizing:border-box; }
-  #odRepOv h3 { margin:0 0 8px; } #odRepOv textarea { width:100%; box-sizing:border-box; height:46vh; }
+  .dcpop { position:fixed; inset:0; z-index:110; background:rgba(20,52,71,.5); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .dcpop .rb { position:relative; background:#fff; border-radius:18px; padding:18px; width:100%; max-width:480px; max-height:92vh; max-height:92dvh; overflow:auto; box-sizing:border-box; }
+  .dcpop h3 { margin:0 44px 8px 0; } .dcpop .px { position:sticky; float:right; top:0; z-index:2; width:40px; height:40px; margin:-6px -6px 0 0; padding:0; border-radius:50%; background:var(--brand3); color:var(--brand); font-size:20px; line-height:1; box-shadow:none; }
+  .dcpop .pkc { border:1.5px solid var(--line); border-radius:14px; padding:12px; margin:10px 0; } .dcpop .pkc label { margin-top:8px; }
+  #odRepOv textarea { width:100%; box-sizing:border-box; height:46vh; }
   .gdl { display:block; border-radius:12px; padding:8px 11px; font-size:13.5px; font-weight:700; background:#eef4f7; color:#28516a; line-height:1.45; margin-top:8px; }
   .gdl.gsoon { background:#fdeedd; color:#8a3b00; } .gdl.glate { background:#fbe3e0; color:#96231b; }
   .odlv { font-size:13.5px; font-weight:600; color:#8a4b08; margin-top:4px; overflow-wrap:anywhere; }
@@ -356,7 +358,7 @@
 
   <div id="v-reqs" class="card hidden">
     <h2>Permintaan izin</h2>
-    <div class="muted">Perubahan Admin pada pesanan yang sudah ditimbang atau lunas menunggu persetujuan Owner.</div>
+    <div class="muted">Permintaan Admin yang menunggu persetujuan: ganti paket, ubah timbangan, dan ubah metode bayar.</div>
     <div id="rqMsg" class="msg" style="margin:6px 0 0;color:var(--brand)"></div>
     <div id="rqList"></div>
     <button id="btnRqBack" class="ghost">Kembali ke daftar</button>
@@ -637,9 +639,9 @@ dcModule('OrdersView', function () {
       }
     } else if (DC.isEditor() && reqs.length) {
       reqs.forEach(function (q) {
-        var t = q.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar';
-        if (q.status === 'pending') box.appendChild(mk('div', 'info', 'Permintaan ' + t + ' ' + q.order_code + ' menunggu izin Owner.'));
-        else box.appendChild(mk('div', q.status === 'approved' ? 'info' : 'banner', 'Permintaan ' + t + ' ' + q.order_code + (q.status === 'approved' ? ' DISETUJUI Owner.' : ' DITOLAK Owner.' + (q.decision_reason ? ' Alasan: ' + q.decision_reason : ''))));
+        var t = KTXT[q.kind], w = KWHO(q.kind);
+        if (q.status === 'pending') box.appendChild(mk('div', 'info', 'Permintaan ' + t + ' ' + q.order_code + ' menunggu izin ' + w + '.'));
+        else box.appendChild(mk('div', q.status === 'approved' ? 'info' : 'banner', 'Permintaan ' + t + ' ' + q.order_code + (q.status === 'approved' ? ' DISETUJUI ' + w + '.' : ' DITOLAK ' + w + '.' + (q.decision_reason ? ' Alasan: ' + q.decision_reason : ''))));
       });
     }
   }
@@ -1038,7 +1040,7 @@ dcModule('OrdersView', function () {
       var canRecv = DC.isEditor() && waitRecv(o) && o.status !== 'Dibatalkan' && filter !== 'deleted';
       if (canRecv) chips.appendChild(mk('span', 'recvnote', '⏳ Menunggu barang diterima di outlet'));
       if (chips.childNodes.length) row.appendChild(chips);
-      if (o.pending_kind) row.appendChild(mk('div', 'muted', '⏳ Menunggu izin Owner (' + (o.pending_kind === 'weigh' ? 'timbangan' : 'metode bayar') + ')'));
+      if (o.pending_kind) row.appendChild(mk('div', 'muted', '⏳ Menunggu izin ' + KWHO(o.pending_kind) + ' (' + KTXT[o.pending_kind] + ')'));
       if (o.delete_reason) row.appendChild(mk('div', 'muted', 'Alasan hapus: ' + o.delete_reason));
       // kaki: status & pembayaran + tombol aksi
       var foot = mk('div', 'ofoot'), pills = mk('div', 'opills');
@@ -1088,9 +1090,12 @@ dcModule('OrdersView', function () {
     reqs.forEach(function (q) {
       var row = mk('div', 'urow');
       row.appendChild(mk('strong', '', q.order_code + ' · ' + q.customer_name));
-      row.appendChild(mk('div', 'muted', q.by_name + ' meminta ' + (q.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' · ' + fdate(q.requested_at)));
+      row.appendChild(mk('div', 'muted', q.by_name + ' meminta ' + KTXT[q.kind] + ' · ' + fdate(q.requested_at)));
       var v = q.view || {};
-      if (q.kind === 'weigh') {
+      if (q.kind === 'package') {
+        row.appendChild(mk('div', '', v.text));
+        row.appendChild(mk('div', '', v.weighed ? 'Total ' + rp(v.old_total) + ' → ' + rp(v.new_total) : 'Belum ditimbang, harga dihitung setelah ditimbang'));
+      } else if (q.kind === 'weigh') {
         row.appendChild(mk('div', '', 'Berat ' + v.old_qty + ' → ' + v.new_qty));
         row.appendChild(mk('div', '', 'Total ' + rp(v.old_total) + ' → ' + rp(v.new_total)));
         if (v.old_discount !== v.new_discount) row.appendChild(mk('div', '', 'Diskon ' + rp(v.old_discount) + ' → ' + rp(v.new_discount)));
@@ -1264,6 +1269,74 @@ dcModule('OrdersView', function () {
     return L.join('\n');
   }
   DC.buildReport = buildReport;
+  // pop-up umum: DC.popup(id, judul) -> { box, close }
+  DC.popup = function (id, title) {
+    var old = document.getElementById(id); if (old) old.remove();
+    var ov = mk('div', 'dcpop'); ov.id = id; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', title);
+    var rb = mk('div', 'rb'), px = mk('button', 'px', '×'); px.type = 'button'; px.setAttribute('aria-label', 'Tutup'); rb.appendChild(px);
+    var box = mk('div'); rb.appendChild(box); ov.appendChild(rb);
+    function close() { ov.remove(); document.removeEventListener('keydown', kd, true); }
+    function kd(e) { if (!ov.isConnected) { document.removeEventListener('keydown', kd, true); return; } if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    px.onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); };
+    document.body.appendChild(ov); document.addEventListener('keydown', kd, true); px.focus();
+    window.addEventListener('popstate', close, { once: true });   // tombol kembali HP ikut menutup
+    return { box: box, close: close };
+  };
+  var KTXT = { weigh: 'ubah timbangan', pay: 'ubah metode bayar', package: 'ganti paket' };
+  var KWHO = function (k) { return k === 'package' ? 'Owner/Manager' : 'Owner'; };
+
+  // ===== ganti paket =====
+  var pkgs = null;
+  async function loadPk() { if (pkgs) return pkgs; var r = await call('packages.list', {}, { quiet: true }); if (r.ok) pkgs = r.data; setTimeout(function () { pkgs = null; }, 60000); return r.ok ? r.data : null; }
+  function pkOptions(P, i, items) {   // paket aktif dari layanan yang sama, tanpa paket yang sudah dipakai item lain
+    var me = P.packages.filter(function (x) { return x.package_id === i.package_id; })[0], sid = me ? me.service_id : null;
+    var used = items.filter(function (x) { return x.item_id !== i.item_id; }).map(function (x) { return x.package_id; });
+    return P.packages.filter(function (x) {
+      var s = P.services.filter(function (y) { return y.service_id === x.service_id; })[0] || {};
+      return x.package_id === i.package_id || (x.is_active !== false && s.code !== 'partner' && s.unit === i.unit && (!sid || sid === x.service_id) && used.indexOf(x.package_id) < 0);
+    });
+  }
+  function pkSelect(P, i, items) {
+    var s = document.createElement('select'); s.setAttribute('aria-label', 'Paket pengganti ' + i.package_name);
+    pkOptions(P, i, items).forEach(function (x) { var e = document.createElement('option'); e.value = x.package_id; e.textContent = x.name + ' - ' + rp(x.package_id === i.package_id ? i.unit_price : x.unit_price) + '/' + i.unit; s.appendChild(e); });
+    s.value = i.package_id; return s;
+  }
+  function pkPick(P, i, id) { var x = id === i.package_id ? null : P.packages.filter(function (y) { return y.package_id === id; })[0]; return x ? { name: x.name, price: x.unit_price, min: x.min_qty, dur: x.duration_minutes } : { name: i.package_name, price: i.unit_price, min: i.min_qty, dur: i.duration_minutes }; }
+  async function openPkg(d) {
+    var o = d.order, own = DC.isOwner(), pop = DC.popup('odPkOv', 'Ubah paket'), b = pop.box; b.appendChild(mk('h3', '', 'Ubah paket')); b.appendChild(mk('div', 'muted', o.order_code));
+    var ld = mk('div'); showLoading(ld); b.appendChild(ld); var P = await loadPk(); ld.remove();
+    if (!P) { b.appendChild(mk('div', 'banner', 'Gagal memuat daftar paket. Coba lagi.')); return; }
+    var rows = d.items.map(function (i) {
+      var c = mk('div', 'pkc'); c.appendChild(mk('strong', '', 'Sekarang: ' + i.package_name)); c.appendChild(mk('div', 'muted', rp(i.unit_price) + '/' + i.unit + (o.weighed ? ' · ' + DC.kgTxt(i.quantity) + ' ' + i.unit : i.unit === 'kg' ? ' · belum ditimbang' : ' · ' + i.quantity + ' ' + i.unit)));
+      c.appendChild(mk('label', '', 'Ganti ke')); var s = pkSelect(P, i, d.items); s.onchange = calc; c.appendChild(s); var inf = mk('div', 'muted'); inf.style.marginTop = '6px'; c.appendChild(inf); b.appendChild(c);
+      return { i: i, s: s, inf: inf };
+    });
+    var tt = mk('div'); b.appendChild(tt);
+    var lb = mk('label', '', own ? 'Catatan (opsional)' : 'Alasan (opsional, dilihat Owner/Manager)'), nt = document.createElement('input'); nt.type = 'text'; nt.maxLength = 200; nt.id = 'odPkNote'; lb.htmlFor = 'odPkNote'; b.appendChild(lb); b.appendChild(nt);
+    if (!own) b.appendChild(mk('div', 'info', 'Paket baru berlaku setelah disetujui Owner, Manager, atau Developer.')).style.marginTop = '10px';
+    var lab = own ? 'Simpan paket baru' : 'Kirim permintaan', go = mk('button', '', lab); go.type = 'button'; go.id = 'odPkGo'; b.appendChild(go);
+    var m = mk('div', 'msg'); b.appendChild(m);
+    function calc() {
+      var sub = 0, ch = false; tt.textContent = '';
+      rows.forEach(function (r) {
+        var x = pkPick(P, r.i, r.s.value), diff = r.s.value !== r.i.package_id; if (diff) ch = true;
+        var q = !o.weighed && r.i.unit === 'kg' ? x.min : r.i.quantity, bl = DC.billed(q, x.min, r.i.exact), ln = DC.lineAmt(x.price, bl); sub += ln;
+        r.inf.textContent = !diff ? '' : (o.weighed || r.i.unit !== 'kg' ? DC.kgTxt(bl) + ' ' + r.i.unit + ' x ' + rp(x.price) + ' = ' + rp(ln) + (bl !== q ? ' (ditagih minimum)' : '') : 'Harga muncul setelah ditimbang') + ' · ' + dur(x.dur);
+      });
+      go.disabled = !ch; if (!ch || hideP(o)) return;
+      var nw = sub - (o.discount || 0) + (o.extra_fee || 0) + (o.delivery_fee || 0);
+      [['Total sekarang', o.total], ['Total baru', nw]].forEach(function (x, k) { var t = mk('div', 'tot' + (k ? ' big' : '')); t.appendChild(mk('span', '', x[0])); t.appendChild(mk('span', '', rp(x[1]))); tt.appendChild(t); });
+    }
+    go.onclick = async function () {
+      m.textContent = ''; busy(go, true, 'Memproses...');
+      var r = await call('orders.setPackage', { order_id: o.order_id, note: nt.value.trim(), items: rows.map(function (x) { return { item_id: x.i.item_id, package_id: x.s.value }; }) });
+      busy(go, false, lab);
+      if (!r.ok) { m.textContent = (r.error && r.error.message) || 'Gagal menyimpan.'; return; }
+      pop.close(); DC.dropDetailCache();
+      DC.showDetail(r.data.detail, r.data.requested ? 'Permintaan ganti paket dikirim. Menunggu persetujuan Owner/Manager.' : 'Paket diganti.' + (hideP(o) ? '' : ' Total sekarang ' + rp(r.data.detail.order.total) + '.'));
+    };
+    calc();
+  }
   // pesanan baru yang laporannya belum dibuka (per perangkat): tombolnya berdenyut
   DC.repWait = function (id, set) {
     var a = []; try { a = JSON.parse(localStorage.getItem('bf_rep_wait') || '[]'); } catch (e) { a = DC._rw || []; }
@@ -1273,12 +1346,9 @@ dcModule('OrdersView', function () {
     try { localStorage.setItem('bf_rep_wait', JSON.stringify(a)); } catch (e) {}
   };
   function openReport(d) {
-    var ov = mk('div'); ov.id = 'odRepOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Laporan teks');
-    var b = mk('div', 'rb'); b.appendChild(mk('h3', '', 'Laporan teks'));
+    var pop = DC.popup('odRepOv', 'Laporan teks'), b = pop.box; b.appendChild(mk('h3', '', 'Laporan teks'));
     var ta = document.createElement('textarea'); ta.className = 'reptxt'; ta.spellcheck = false; ta.value = buildReport(d); b.appendChild(ta);
     var m = mk('div', 'muted', 'Teks bisa diedit dulu sebelum dikirim.'); m.style.margin = '6px 0'; b.appendChild(m);
-    function close() { ov.remove(); document.removeEventListener('keydown', kd, true); }
-    function kd(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
     var wa = mk('button', '', 'Buka WhatsApp, pilih grup'); wa.type = 'button'; wa.id = 'odRepWa';
     wa.onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent(ta.value), '_blank', 'noopener'); };
     var cp = mk('button', 'ghost', 'Salin teks'); cp.type = 'button'; cp.id = 'odRepCp';
@@ -1286,9 +1356,7 @@ dcModule('OrdersView', function () {
       function fb() { var ok = false; try { ta.select(); ok = document.execCommand('copy'); } catch (e) {} m.textContent = ok ? 'Teks tersalin. Tinggal tempel di grup.' : 'Gagal menyalin. Blok teksnya lalu salin manual.'; }
       try { navigator.clipboard.writeText(ta.value).then(function () { m.textContent = 'Teks tersalin. Tinggal tempel di grup.'; }, fb); } catch (e) { fb(); }
     };
-    var x = mk('button', 'ghost', 'Tutup'); x.type = 'button'; x.onclick = close;
-    b.appendChild(wa); b.appendChild(cp); b.appendChild(x); ov.appendChild(b); ov.onclick = function (e) { if (e.target === ov) close(); };
-    document.body.appendChild(ov); document.addEventListener('keydown', kd, true);
+    b.appendChild(wa); b.appendChild(cp);
   }
 
   // ===== Kurir jemput + kurir antar + galeri foto bukti (N2) =====
@@ -1564,7 +1632,7 @@ dcModule('OrdersView', function () {
       box.appendChild(mk('div', 'muted', 'Penimbangan tersedia setelah barang diterima di outlet (klik "Terima di Outlet").'));
     }
     if (d.pending_request) {
-      var pr = mk('div', 'info', '⏳ Ada permintaan ' + (d.pending_request.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' yang menunggu izin Owner.');
+      var pr = mk('div', 'info', '⏳ Ada permintaan ' + KTXT[d.pending_request.kind] + ' yang menunggu izin ' + KWHO(d.pending_request.kind) + '.' + (d.pending_request.kind === 'package' && !paid ? ' Tunggu keputusannya dulu sebelum menandai lunas, karena total bisa berubah.' : ''));
       if (DC.isOwner()) { var ob = mk('button', 'sm', 'Buka permintaan'); ob.type = 'button'; ob.style.marginTop = '8px'; ob.onclick = function () { DC.openOrders().then(function () { openReqs(); }); }; pr.appendChild(ob); }
       box.appendChild(pr);
     }
@@ -1699,7 +1767,7 @@ dcModule('OrdersView', function () {
       var pend = !o.weighed && (i.unit === 'kg' || i.exact);
       t.appendChild(mk('span', '', pend ? 'Belum ditimbang' : rp(i.line_subtotal)));
       r.appendChild(t);
-      r.appendChild(mk('div', 'muted', (pend ? 'minimum ' + i.min_qty + ' ' + i.unit : i.quantity + ' ' + i.unit) + ' x ' + rp(i.unit_price) +
+      r.appendChild(mk('div', 'muted', (pend ? 'minimum ' + DC.kgTxt(i.min_qty) + ' ' + i.unit : DC.kgTxt(i.quantity) + ' ' + i.unit) + ' x ' + rp(i.unit_price) +
         billNote(i, o.weighed) + ' · ' + dur(i.duration_minutes)));
       box.appendChild(r);
     });
@@ -1729,6 +1797,11 @@ dcModule('OrdersView', function () {
         eb.onclick = function () { openEdit(d); };
         box.appendChild(eb);
       }
+    }
+
+    if (!d.deleted && !cancelled && !paid && !partner && DC.isEditor() && !d.pending_request) {
+      var pkb = mk('button', 'ghost', DC.isOwner() ? 'Ubah Paket' : 'Minta Ubah Paket (perlu izin)'); pkb.type = 'button'; pkb.id = 'odPkBtn';
+      pkb.onclick = function () { openPkg(d); }; box.appendChild(pkb);
     }
 
     // laporan teks untuk ditempel di grup driver
@@ -1872,21 +1945,21 @@ dcModule('OrdersView', function () {
               r = await call('payments.markPaid', Object.assign({ order_id: o.order_id, reason: why2 }, g.payload));
             }
             if (!r.ok) { busy(btn, false, 'Tandai Lunas'); armed = false; handleErr(r, 'odDMsg'); return; }
-            DC.showDetail(r.data, 'Pembayaran lunas dicatat. Nota dibuat otomatis di bawah.');
+            DC.showDetail(r.data, 'Pembayaran lunas dicatat.');
+            if (DC.openReceipt) DC.openReceipt(r.data, 'receipt');
           };
           box.appendChild(btn);
         }
-        var inv = mk('button', 'ghost', 'Buat Nota Tagihan (JPG)'); inv.type = 'button';
-        var ibox = mk('div');
-        inv.onclick = function () { if (DC.mountInvoice) DC.mountInvoice(ibox, d); };
-        box.appendChild(inv); box.appendChild(ibox);
+        var inv = mk('button', 'ghost', 'Lihat Nota Tagihan'); inv.type = 'button'; inv.id = 'odNotaBtn';
+        inv.onclick = function () { DC.openReceipt(d, 'invoice'); };
+        box.appendChild(inv);
       }
     }
 
-    // nota JPG otomatis tampil untuk pesanan lunas
-    if (!d.deleted && DC.isEditor()) {
-      if (cancelled && DC.mountCancelled) { var cbx = mk('div'); box.appendChild(cbx); DC.mountCancelled(cbx, d); }
-      else if (paid && DC.mountReceipt) { var rbox = mk('div'); box.appendChild(rbox); DC.mountReceipt(rbox, d); }
+    // nota pesanan lunas / dibatalkan: dibuka sebagai pop-up
+    if (!d.deleted && DC.isEditor() && (cancelled || paid)) {
+      var nb = mk('button', cancelled ? 'ghost' : '', cancelled ? 'Lihat Nota (Dibatalkan)' : 'Lihat Nota'); nb.type = 'button'; nb.id = 'odNotaBtn';
+      nb.onclick = function () { DC.openReceipt(d, cancelled ? 'cancelled' : 'receipt'); }; box.appendChild(nb);
     }
 
     var fbPay = paid ? finishButton(d) : null;
@@ -2165,7 +2238,7 @@ dcModule('OrdersView', function () {
     var partner = !!d.order.partner_property;
     $('odEdTitle').textContent = 'Ubah Pesanan ' + d.order.order_code;
     $('odEdInfo').textContent = (paid ? 'Pesanan sudah lunas. Perubahan mengubah total dan pemasukan, wajib disertai alasan, dan tercatat di audit. ' : '') +
-      'Di sini harga satuan, diskon, biaya tambahan, jarak, dan catatan. Untuk mengubah berat, pakai tombol Ubah Timbangan. Metode bayar diubah dari bagian Pembayaran.';
+      (paid || partner ? 'Di sini diskon, biaya tambahan, jarak, dan catatan.' + (paid ? ' Paket terkunci karena sudah lunas.' : '') : 'Di sini paket, diskon, biaya tambahan, jarak, dan catatan.') + ' Untuk mengubah berat, pakai tombol Ubah Timbangan. Metode bayar diubah dari bagian Pembayaran.';
     var box = $('odEdItems'); box.textContent = '';
     $('odEdKmWrap').classList.toggle('hidden', partner || d.order.fulfillment !== 'pickup_delivery');
     $('odEdKm').value = d.order.delivery_km ? String(d.order.delivery_km) : '';
@@ -2173,13 +2246,22 @@ dcModule('OrdersView', function () {
     d.items.forEach(function (i) {
       var el = mk('div', 'irow');
       el.appendChild(mk('strong', '', i.package_name));
-      el.appendChild(mk('div', 'muted', i.quantity + ' ' + i.unit + ' (berat tidak diubah di sini)'));
+      el.appendChild(mk('div', 'muted', DC.kgTxt(i.quantity) + ' ' + i.unit + ' (' + (i.unit === 'kg' ? 'berat' : 'jumlah') + ' tidak diubah di sini)'));
       var pin = document.createElement('input');
       pin.type = 'text'; pin.value = String(i.unit_price); pin.readOnly = true; pin.classList.add('hidden');
       pin.setAttribute('aria-label', 'Harga satuan ' + i.package_name); pin.oninput = edRecalc;
       var pl = mk('div', 'muted', 'Harga satuan ' + rp(i.unit_price) + ' (tetap, tidak bisa diubah)'); pl.style.marginTop = '6px';
       el.appendChild(pin); el.appendChild(pl); box.appendChild(el);
-      ed.rows.push({ item: i, pin: pin });
+      var row = { item: i, pin: pin, sel: null, min: i.min_qty };
+      ed.rows.push(row);
+      if (!paid && !partner) {
+        var hold = mk('div'); el.appendChild(hold); var mine = ed;
+        loadPk().then(function (P) {
+          if (!P || ed !== mine) return;
+          hold.appendChild(mk('label', '', 'Paket')); row.sel = pkSelect(P, i, d.items); hold.appendChild(row.sel);
+          row.sel.onchange = function () { var x = pkPick(P, i, row.sel.value); pin.value = String(x.price); row.min = x.min; pl.textContent = 'Harga satuan ' + rp(x.price) + ' · minimum ' + DC.kgTxt(x.min) + ' ' + i.unit + ' · ' + dur(x.dur); edRecalc(); };
+        });
+      }
     });
     $('odEdDisc').value = String(d.order.discount || 0);
     $('odEdExtra').value = String(d.order.extra_fee || 0);
@@ -2196,7 +2278,7 @@ dcModule('OrdersView', function () {
     var sub = 0, o = ed.d.order;
     ed.rows.forEach(function (r) {
       var i = r.item, up = Number(digits(r.pin.value) || 0);
-      sub += DC.lineAmt(up, DC.billed(i.quantity, i.min_qty, i.exact));
+      sub += DC.lineAmt(up, DC.billed(i.quantity, r.min, i.exact));
     });
     var fee = o.delivery_fee || 0;
     var disc = Number(digits($('odEdDisc').value) || 0), extra = Number(digits($('odEdExtra').value) || 0);
@@ -2220,6 +2302,7 @@ dcModule('OrdersView', function () {
     var items = ed.rows.map(function (r) {
       var it = { item_id: r.item.item_id };
       if (!partner) it.quantity = r.item.quantity;
+      if (r.sel && r.sel.value !== r.item.package_id) it.package_id = r.sel.value;
       return it;
     });
     var reason = $('odEdReason').value.trim();

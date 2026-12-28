@@ -76,7 +76,8 @@ dcModule('NavView', function () {
       b.appendChild(mk('b', '', n.title)); if (n.body) b.appendChild(mk('span', '', n.body)); b.appendChild(mk('small', '', ntfWhen(n.at)));
       b.onclick = function () {
         closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
-        if (n.tab && DC.absenGo) DC.absenGo(n.tab);
+        if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
+        else if (n.tab && DC.absenGo) DC.absenGo(n.tab);
       };
       npn.appendChild(b);
     });

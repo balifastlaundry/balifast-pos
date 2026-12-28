@@ -89,15 +89,57 @@ dcModule('ScopeView', function () {
     if (!m) for (var c = 0; c < String(id).length; c++) i += String(id).charCodeAt(c);
     return PAL[i % PAL.length];
   }
+  // ---- warna tema per outlet: semua biru bawaan digeser ke warna cabang (Cabang > Ubah > warna). Warna status (merah, hijau, kuning) tidak disentuh ----
+  function hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2, h = 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+  }
+  function unhsl(h, s, l) { var a = s * Math.min(l, 1 - l); return [0, 8, 4].map(function (n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }); }
+  function hx(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function shift(c, tone) {
+    var a = hsl(c[0], c[1], c[2]); if (a[0] < 195 || a[0] > 211 || a[1] < .05) return null;
+    var t = tone._h || (tone._h = hsl.apply(null, hx(tone.c)));
+    return unhsl(t[0], Math.min(1, a[1] * Math.max(.7, Math.min(1.7, t[1] / .45))), a[2]);
+  }
+  function toneText(v, tone) {
+    return v.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { var r = shift(hx(m), tone); return r ? '#' + r.map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') : m; })
+      .replace(/(rgba?\()\s*(\d+),\s*(\d+),\s*(\d+)/g, function (m, p, r, g, b) { var q = shift([+r, +g, +b], tone); return q ? p + q.join(', ') : m; });
+  }
+  DC.toneHex = function (h, color) { return color && color.toLowerCase() !== '#28516a' ? toneText(h, { c: color }) : h; };
+  var tnOrig = new Map(), tnNow = '', tnCount = 0, SKIP = /k-hitam|k-biru|leaflet|#dcPk|rolebadge/;
+  function theme(color) {
+    color = (color || '#28516a').toLowerCase(); var n = document.styleSheets.length;
+    if (color === tnNow && n === tnCount) return;
+    var tone = { c: color }, base = color === '#28516a'; tnNow = color; tnCount = n;
+    function walk(rules) {
+      for (var i = 0; i < rules.length; i++) {
+        var r = rules[i]; if (r.cssRules && r.cssRules.length) walk(r.cssRules);
+        if (!r.style || SKIP.test(r.selectorText || '')) continue;
+        var o = tnOrig.get(r);
+        if (!o) {
+          o = [];
+          for (var j = 0; j < r.style.length; j++) { var p = r.style[j], v = r.style.getPropertyValue(p); if (/#[0-9a-fA-F]{6}\b|rgb/.test(v)) o.push([p, v, r.style.getPropertyPriority(p)]); }
+          tnOrig.set(r, o);
+        }
+        o.forEach(function (x) { r.style.setProperty(x[0], base ? x[1] : toneText(x[1], tone), x[2]); });
+      }
+    }
+    for (var s = 0; s < n; s++) { try { walk(document.styleSheets[s].cssRules); } catch (e) {} }
+    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = color;
+  }
+  DC.theme = theme;
+
   function paint() {
     placeChip();
     var pk = document.getElementById('dcPkOv'), onPk = !!(pk && pk.classList.contains('on'));
     var vis = !!state.user && S.loaded && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
     chip.classList.toggle('hidden', !vis); document.body.classList.toggle('dc-chip', vis);
     var bar = document.querySelector('.brand');
-    if (!vis) { if (bar) { bar.style.removeProperty('--dcbrc'); bar.style.removeProperty('--dcbrl'); } return; }
+    if (!vis) { if (bar) { bar.style.removeProperty('--dcbrc'); bar.style.removeProperty('--dcbrl'); } if (!state.user) theme(''); return; }
     var all = onPk || (isOwner() && S.scope === 'ALL'), id = showing();
     if (bar) { var col = all ? ['#39505e', '#f2f4f6'] : colorOf(id); bar.style.setProperty('--dcbrc', col[0]); bar.style.setProperty('--dcbrl', col[1]); }
+    theme(all ? '' : colorOf(id)[0]);
     chip.textContent = '';
     var lg = mk('span', 'lg'); if (all) lg.textContent = '🏬'; else { var n = logoNode('lg', id); lg = n; }
     chip.appendChild(lg); chip.appendChild(mk('span', 'nm', all ? 'Semua cabang' : bname(id)));
