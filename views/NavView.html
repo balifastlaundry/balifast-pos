@@ -116,9 +116,9 @@ dcModule('NavView', function () {
       if (DC.openKeuangan && r === 'admin') kv.push(['💸', 'Pengeluaran', function () { DC.openKeuangan('exp'); }]);
       grp('Keuangan', kv);
       var pm = [];
-      if (DC.openCamp && oa) pm.push(['📣', 'Kampanye iklan', function () { DC.openCamp(); }]);
-      if (DC.openLead) pm.push(['💬', 'Chat masuk', function () { DC.openLead(); }]);
-      if (DC.openBot && oa) pm.push(['🤖', 'Chatbot WA', function () { DC.openBot(); }]);
+      if (DC.openCamp && DC.mktOk()) pm.push(['📣', 'Kampanye iklan', function () { DC.openCamp(); }]);
+      if (DC.openLead && DC.mktOk()) pm.push(['💬', 'Chat masuk', function () { DC.openLead(); }]);
+      if (DC.openBot && DC.mktOk()) pm.push(['🤖', 'Chatbot WA', function () { DC.openBot(); }]);
       grp('Pemasaran', pm);
       var pg = [];
       if (DC.openBranch && r === 'owner') pg.push(['🏢', 'Kelola cabang', function () { DC.openBranch(); }]);
@@ -234,7 +234,7 @@ dcModule('NavView', function () {
     var list = (r && r.ok && r.data && r.data.branches) || [], main = (r && r.ok && r.data && r.data.default_branch) || '';
     hc.appendChild(mk('label', '', 'Cabang yang dihapus'));
     var sel = mk('select'); var o0 = mk('option', '', '— pilih cabang —'); o0.value = ''; sel.appendChild(o0);
-    list.forEach(function (b) { var o = mk('option', '', b.name + ' (' + b.branch_id + ')' + (b.is_active ? '' : ' · nonaktif')); o.value = b.branch_id; sel.appendChild(o); });
+    list.forEach(function (b) { var o = mk('option', '', DC.oname(b) + ' (' + b.branch_id + ')' + (b.is_active ? '' : ' · nonaktif')); o.value = b.branch_id; sel.appendChild(o); });
     hc.appendChild(sel);
     hc.appendChild(mk('label', '', 'Password Developer'));
     var pw = mk('input'); pw.type = 'password'; pw.autocomplete = 'current-password'; pw.placeholder = 'Ketik password akun Developer'; hc.appendChild(pw);

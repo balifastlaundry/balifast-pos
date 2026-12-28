@@ -118,7 +118,7 @@ dcModule('BotView', function () {
     if (T.branches.length > 1) {
       tBox.appendChild(mk('label', '', 'Outlet yang dichat'));
       var sel = document.createElement('select');
-      T.branches.forEach(function (b) { var o = document.createElement('option'); o.value = b.branch_id; o.textContent = b.name + (b.notes ? ' (' + b.notes + ')' : ''); sel.appendChild(o); });
+      T.branches.forEach(function (b) { var o = document.createElement('option'); o.value = b.branch_id; o.textContent = DC.bname(b.branch_id) + (b.notes ? ' (' + b.notes + ')' : ''); sel.appendChild(o); });
       sel.value = T.branch; sel.onchange = function () { T.branch = sel.value; tryReset(); }; tBox.appendChild(sel);
     }
     var box = mk('div', 'chat');
@@ -196,6 +196,6 @@ dcModule('BotView', function () {
     });
     root.appendChild(c3); ov.scrollTop = keep;
   }
-  DC.openBot = function () { T.run++; T.branch = ''; T.hist = []; T.busy = false; T.err = ''; T.draft = ''; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.msg = ''; S.cfg = null; load(); };
+  DC.openBot = function () { if (!DC.mktOk()) return; T.run++; T.branch = ''; T.hist = []; T.busy = false; T.err = ''; T.draft = ''; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.msg = ''; S.cfg = null; load(); };
 });
 </script>

@@ -184,6 +184,6 @@ dcModule('LeadView', function () {
     root.appendChild(listCard());
     ov.scrollTop = keep;
   }
-  DC.openLead = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.form = null; S.msg = ''; S.clicks = {}; S.filter = ''; load({}); };
+  DC.openLead = function () { if (!DC.mktOk()) return; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.form = null; S.msg = ''; S.clicks = {}; S.filter = ''; load({}); };
 });
 </script>

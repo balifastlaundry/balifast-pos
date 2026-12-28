@@ -52,7 +52,7 @@ dcModule('ScopeView', function () {
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function skey() { return 'dc_scope:' + (S.uid || ''); }
   function actives() { return S.br.filter(function (b) { return b.is_active; }); }
-  function full(b) { return (b.order_prefix ? b.order_prefix + ' · ' : '') + b.name; }   // contoh: O1 · Royal & Wash
+  function full(b) { return (b.order_prefix ? DC.olabel(b.order_prefix) + ' · ' : '') + b.name; }   // contoh: Outlet 1 · Royal & Wash
   function bname(id) { for (var i = 0; i < S.br.length; i++) if (S.br[i].branch_id === id) return full(S.br[i]); return id || ''; }
   function canPick() { return actives().length > 1 && role() !== 'kurir' && (isOwner() || S.br.length > 1); }
   function showing() { return isOwner() && S.scope === 'ALL' ? '' : (S.scope && S.scope !== 'ALL' ? S.scope : S.mine); }
@@ -249,6 +249,9 @@ dcModule('ScopeView', function () {
 
   DC.scopeAll = function () { return isOwner() && S.scope === 'ALL'; };
   DC.bname = bname;
+  DC.olabel = function (p) { return /^O\d+$/.test(p || '') ? 'Outlet ' + p.slice(1) : (p || ''); };   // kode nota tetap O1, yang tampil "Outlet 1"
+  DC.oname = full;
+  DC.mktOk = function () { var r = DC.realRole ? DC.realRole() : ''; return r === 'owner' || r === 'developer'; };   // Chatbot, Kampanye, Chat masuk
   DC.brandsOf = function (id) { for (var i = 0; i < S.br.length; i++) if (S.br[i].branch_id === id) return S.br[i].brands || []; return []; };
   DC.scopePaint = function () { try { paint(); } catch (e) {} };
   DC.branchColor = function (id) { return colorOf(id)[0]; };

@@ -241,7 +241,7 @@ dcModule('KeuanganView', function () {
   function branchOptions() {
     var l = (DC.branchList ? DC.branchList() : []), o = [];
     if (isTop()) o.push(['', 'Umum (semua cabang, mis. gaji)']);
-    l.forEach(function (b) { o.push([b.branch_id, b.name]); });
+    l.forEach(function (b) { o.push([b.branch_id, DC.bname(b.branch_id)]); });
     return o;
   }
   function formCard(H) {
@@ -475,7 +475,7 @@ dcModule('KeuanganView', function () {
     var bs = null, bl = (DC.branchList ? DC.branchList() : []);
     if (canReport() && bl.length) {
       var def = DC.scopeAll && DC.scopeAll() ? (DC.myBranch ? DC.myBranch() : '') : (DC.curBranch ? DC.curBranch() : '');
-      bx.appendChild(mk('label', '', 'Untuk cabang')); bs = mk('select'); bl.forEach(function (b) { var o = mk('option', '', b.name); o.value = b.branch_id; if (b.branch_id === def) o.selected = true; bs.appendChild(o); }); bx.appendChild(bs);
+      bx.appendChild(mk('label', '', 'Untuk cabang')); bs = mk('select'); bl.forEach(function (b) { var o = mk('option', '', DC.bname(b.branch_id)); o.value = b.branch_id; if (b.branch_id === def) o.selected = true; bs.appendChild(o); }); bx.appendChild(bs);
     }
     bx.appendChild(mk('div', 'hdr', 'Daftar pengeluaran'));
     var list = mk('div'); bx.appendChild(list); var rows = [];

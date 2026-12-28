@@ -133,7 +133,7 @@ dcModule('BranchView', function () {
   function listCard() {
     var c = card('Daftar cabang', 'Cabang utama dan cabang yang masih punya user aktif tidak bisa dinonaktifkan.');
     S.br.forEach(function (b) {
-      var r = mk('div', 'row br'), t = mk('div', 'tx'), nm = mk('b', '', (b.order_prefix ? b.order_prefix + ' · ' : '') + b.name), ac = mk('div', 'acts'), pill = mk('span', 'pill ' + (b.is_active ? 'on' : 'off'), b.is_active ? 'Aktif' : 'Nonaktif');
+      var r = mk('div', 'row br'), t = mk('div', 'tx'), nm = mk('b', '', (b.order_prefix ? DC.olabel(b.order_prefix) + ' · ' : '') + b.name), ac = mk('div', 'acts'), pill = mk('span', 'pill ' + (b.is_active ? 'on' : 'off'), b.is_active ? 'Aktif' : 'Nonaktif');
       t.appendChild(nm); t.appendChild(document.createElement('br')); t.appendChild(pill); t.appendChild(mk('span', 'pill dsp', b.dispatch_enabled ? 'Dispatch aktif' : 'Dispatch mati')); if (b.branch_id === S.mine) t.appendChild(mk('span', 'pill cur2', 'Cabang aktif saya'));
       t.appendChild(mk('small', '', b.branch_id + (b.order_prefix ? ' · awalan nota ' + b.order_prefix : ' · awalan nota bawaan') + ((b.brands || []).length ? ' · brand ' + b.brands.map(function (q) { return q.name + (q.wa ? '' : ' (WA belum diisi)'); }).join(', ') : '') + (b.address ? ' · ' + b.address : '')));
       var th = mk('span', 'thm'); var lg = S.lg[b.branch_id] || ''; if (lg) { var im = document.createElement('img'); im.src = lg; im.alt = ''; th.appendChild(im); } else th.textContent = (b.name || '?').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() || '?';
@@ -156,7 +156,7 @@ dcModule('BranchView', function () {
       var r = mk('div', 'row u'), t = mk('div', 'tx'); t.appendChild(mk('b', '', u.full_name || u.username)); t.appendChild(mk('small', '', (ROLE[u.role] || u.role) + ' · ' + u.username + (u.is_active ? '' : ' · nonaktif')));
       r.appendChild(t);
       var s = document.createElement('select');
-      S.br.filter(function (b) { return b.is_active || b.branch_id === u.branch_id; }).forEach(function (b) { var o = document.createElement('option'); o.value = b.branch_id; o.textContent = b.name; if (b.branch_id === u.branch_id) o.selected = true; s.appendChild(o); });
+      S.br.filter(function (b) { return b.is_active || b.branch_id === u.branch_id; }).forEach(function (b) { var o = document.createElement('option'); o.value = b.branch_id; o.textContent = DC.oname(b); if (b.branch_id === u.branch_id) o.selected = true; s.appendChild(o); });
       s.onchange = function () { act('users.setBranch', { user_id: u.user_id, branch_id: s.value }, 'Cabang user diubah.'); };
       r.appendChild(s); c.appendChild(r);
     });

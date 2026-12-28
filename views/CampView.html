@@ -175,6 +175,6 @@ dcModule('CampView', function () {
     ov.scrollTop = keep;
   }
   window.addEventListener('dcscope', function () { if (ov.classList.contains('on')) load({ from: S.from, to: S.to }, true); });
-  DC.openCamp = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.edit = null; S.cost = {}; load({}, false); };
+  DC.openCamp = function () { if (!DC.mktOk()) return; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.edit = null; S.cost = {}; load({}, false); };
 });
 </script>
