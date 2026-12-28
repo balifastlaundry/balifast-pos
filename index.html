@@ -393,6 +393,7 @@ window.DC_EMOJI_ICON={"✈️":"send","➕":"plus","✓":"check","📍":"map-pin
     noteShow(id);
     updateBack(id);
     $('clk').classList.toggle('hidden', id === 'v-login' || id === 'loading');
+    $('ckBox').style.display = window.DC_TZ2 && ['developer', 'owner'].indexOf(window.DC.realRole()) >= 0 ? '' : 'none';   // jam kedua (WIB) hanya Developer & Owner
     if (id === 'v-login') { var lb = $('loginBuild'); if (lb) lb.textContent = 'V2 · build ' + (window.DC_BUILD_ID || (typeof CLIENT_BUILD !== 'undefined' ? CLIENT_BUILD : '?')); }
     if (window.DC_MODAL) window.DC_MODAL(id === 'v-orddetail'); else window.scrollTo(0, 0);
     setTitle(id);
