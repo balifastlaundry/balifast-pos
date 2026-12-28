@@ -869,7 +869,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261228-BF13';
+  var CLIENT_BUILD = '20261228-BF14';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -919,8 +919,8 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView'];
-  var V = window.DC_BUILD || '20261228-BF13';
-  window.DC_BUILD_ID = '20261228-BF13';
+  var V = window.DC_BUILD || '20261228-BF14';
+  window.DC_BUILD_ID = '20261228-BF14';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
@@ -1031,12 +1031,16 @@ function auditLines_(action, o, n) {
     case 'payment.change':
       L.push('Metode bayar nota ' + code + ': ' + (o.split_json ? 'campuran' : logPay_(o.method)) + ' → ' + (logSplit_(n.split) || logPay_(n.method)));
       break;
+    case 'order.package':
+      L.push('Paket nota ' + code + ' diganti: ' + (n.text || '-') + ' · total ' + logRp_(n.total));
+      if (n.reason) L.push('Alasan: ' + n.reason);
+      break;
     case 'request.create':
-      L.push('Permintaan izin ' + (n.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' nota ' + code);
+      L.push('Permintaan izin ' + (n.kind === 'package' ? 'ganti paket' : n.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' nota ' + code);
       if (n.note) L.push('Alasan: ' + n.note);
       break;
     case 'request.decide':
-      L.push('Permintaan ' + (n.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' ' + (n.status === 'approved' ? 'DISETUJUI' : 'DITOLAK'));
+      L.push('Permintaan ' + (n.kind === 'package' ? 'ganti paket' : n.kind === 'weigh' ? 'ubah timbangan' : 'ubah metode bayar') + ' ' + (n.status === 'approved' ? 'DISETUJUI' : 'DITOLAK'));
       break;
     case 'customer.create': L.push('Pelanggan baru: ' + (n.full_name || '-') + (n.whatsapp ? ' · ' + n.whatsapp : '')); break;
     case 'customer.update': {
