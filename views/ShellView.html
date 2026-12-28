@@ -188,7 +188,7 @@ dcModule('ShellView', function () {
 
   // ---------- ganti cabang: tetap di halaman yang sedang dibuka ----------
   var REOPEN_PAGE = { dcGjOv: 'openGaji', dcLdOv: 'openLead', dcBtOv: 'openBot', dcBrOv: 'openBranch' };
-  var REOPEN_VIEW = { 'v-ord': 'openOrders', 'v-orddetail': 'openOrders', 'v-cust': 'openCust', 'v-custform': 'openCust', 'v-dsp': 'openDispatch', 'v-abso': 'openAbsen', 'v-ordnew': 'openNewOrder' };
+  var REOPEN_VIEW = { 'v-ord': 'openOrders', 'v-orddetail': 'openOrders', 'v-cust': 'openCust', 'v-custform': 'openCust', 'v-dsp': 'openDispatch', 'v-abso': 'openAbsen', 'v-ordnew': 'openNewOrder', 'v-tg': 'openTg' };
   DC.afterScope = function () {
     var pg = openPage();
     if (pg) { var f = REOPEN_PAGE[pg.id]; if (f && DC[f]) DC[f](); return; }   // Keuangan, Kampanye, Pusat Kontrol memuat ulang sendiri

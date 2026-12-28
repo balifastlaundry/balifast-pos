@@ -1,0 +1,141 @@
+<style id="bfTgCss">
+/* Chat Telegram: daftar chat + percakapan, biru muda Telegram supaya beda dari menu lain */
+#v-tg { --t1:#e3f3fd; --t2:#9fd0ee; --t3:#0b5d8a; }
+#v-tg h2 { margin-bottom:2px; } #v-tg .ket { color:var(--mute); font-size:14px; line-height:1.5; margin:0 0 12px; }
+#v-tg .per { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; } #v-tg .per button { width:auto; margin:0; min-height:40px; padding:7px 14px; font-size:14px; background:#fff; border:1px solid var(--line2); color:var(--ink); border-radius:7px; } #v-tg .per button.on { background:var(--t1); border-color:var(--t2); color:var(--t3); font-weight:700; }
+#v-tg .tgl { display:block; width:100%; margin:0; padding:12px 6px; background:none; color:var(--ink); text-align:left; border:0; border-top:1px solid var(--line); border-radius:0; font-size:14px; font-weight:400; }
+#v-tg .tgl:hover { background:var(--t1); filter:none; } #v-tg .tgl .a { display:flex; justify-content:space-between; gap:10px; align-items:baseline; } #v-tg .tgl .a b { font-size:15.5px; overflow-wrap:anywhere; } #v-tg .tgl .a small { color:var(--mute); font-size:12.5px; flex:none; }
+#v-tg .tgl .c { color:var(--ink2); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #v-tg .tgl .t { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+#v-tg .tag { font-size:12px; font-weight:650; border-radius:5px; padding:2px 8px; background:#edf1f4; color:var(--ink2); } #v-tg .tag.need { background:#ffe1dc; color:#9b2c17; } #v-tg .tag.ok { background:#dcf3e4; color:#17603a; } #v-tg .tag.tim { background:var(--t1); color:var(--t3); }
+#v-tg .hd { display:flex; align-items:center; gap:10px; margin-bottom:8px; } #v-tg .hd button { width:auto; margin:0; flex:none; } #v-tg .hd div { min-width:0; } #v-tg .hd b { font-size:17px; display:block; overflow-wrap:anywhere; } #v-tg .hd small { color:var(--mute); font-size:13px; overflow-wrap:anywhere; }
+#v-tg .nt1 { background:var(--t1); color:#174a66; border-radius:9px; padding:10px 12px; font-size:14px; line-height:1.5; margin-bottom:8px; }
+#v-tg .box { background:#eef4f8; border-radius:12px; padding:12px; height:min(50vh,520px); min-height:220px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+#v-tg .bb { max-width:84%; padding:9px 12px; border-radius:14px; font-size:15px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; } #v-tg .bb.in { align-self:flex-start; background:#fff; border-bottom-left-radius:4px; } #v-tg .bb.out { align-self:flex-end; background:#d5ecfb; border-bottom-right-radius:4px; } #v-tg .bb.staff { background:#d8f2df; }
+#v-tg .bb small { display:block; font-size:12px; color:#5d7482; margin-top:3px; } #v-tg .bb small.er { color:#a52a24; font-weight:650; } #v-tg .bb img { display:block; max-width:100%; border-radius:8px; margin-top:6px; } #v-tg .bb button { display:block; width:auto; margin:6px 0 0; }
+@media (max-width:899px) { #v-tg .box { height:36vh; min-height:180px; } }
+#v-tg .snd { display:flex; gap:8px; margin-top:10px; align-items:flex-end; } #v-tg .snd textarea { flex:1; min-width:0; min-height:48px; max-height:140px; resize:none; margin:0; } #v-tg .snd button, #v-tg .snd label { width:auto; flex:none; margin:0; min-height:48px; box-sizing:border-box; } #v-tg .snd button { background:#1f7fb5; color:#fff; padding:0 18px; }
+#v-tg .snd label { display:flex; align-items:center; padding:0 14px; background:#fff; border:1px solid var(--line2); border-radius:var(--r); cursor:pointer; color:var(--ink2); } #v-tg .snd label:focus-within { outline:3px solid #9fd0ee; } #v-tg .snd input { position:absolute; opacity:0; width:1px; height:1px; padding:0; border:0; }
+#v-tg .pv { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:14px; } #v-tg .pv img { height:64px; border-radius:8px; } #v-tg .pv button { width:auto; margin:0; }
+#v-tg .act { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } #v-tg .act button { width:auto; margin:0; min-height:44px; } #v-tg .act select { width:auto; max-width:100%; min-height:44px; margin:0; padding:8px 12px; }
+#v-tg .cfg { border:1px solid var(--t2); border-radius:12px; padding:14px; margin-bottom:14px; } #v-tg .cfg h3 { margin:0 0 4px; } #v-tg .cfg .ln { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); padding:10px 0; } #v-tg .cfg .ln:first-of-type { border-top:0; } #v-tg .cfg .ln > div { min-width:0; font-size:14.5px; } #v-tg .cfg .ln small { display:block; color:var(--mute); font-size:13px; line-height:1.45; } #v-tg .cfg .ln button, #v-tg .cfg .ln a { width:auto; margin:0; flex:none; }
+#v-tg .cfg a.sm { display:inline-block; background:var(--t1); color:var(--t3); border-radius:9px; padding:9px 14px; font-size:14px; font-weight:650; text-decoration:none; }
+</style>
+<script>
+dcModule('TgView', function () {
+  var DC = window.DC, S = { list: null, done: false, cfg: null, st: null, cur: '', chat: null, msgs: [], draft: '', img: '', busy: false, foto: {}, open: false };
+  DC.tgInfo = { on: false, need: 0 };
+  var WEB = 'https://balifastlaundry.github.io/balifast-web/';
+  var v = mk('div', 'card hidden'); v.id = 'v-tg'; document.getElementById('dcWrap').appendChild(v); VIEWS.push('v-tg');
+  var ST = { jadi_pesanan: 'Pesanan lengkap', tidak_jadi: 'Tidak jadi' };
+  function here() { return !v.classList.contains('hidden'); }
+  function oa() { return state.user && (state.user.role === 'owner' || state.user.role === 'admin'); }
+  function jam(iso) { var d = new Date(new Date(iso).getTime() + (window.DC_TZO || 480) * 60000), n = new Date(Date.now() + (window.DC_TZO || 480) * 60000), p = function (x) { return String(x).padStart(2, '0'); }, h = p(d.getUTCHours()) + '.' + p(d.getUTCMinutes()); return d.toISOString().slice(0, 10) === n.toISOString().slice(0, 10) ? h : d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + ' ' + h; }
+  function info(d) { var a = DC.tgInfo.on + '|' + DC.tgInfo.need; DC.tgInfo = { on: d.on, need: d.need }; if (a !== d.on + '|' + d.need) window.dispatchEvent(new Event('dcbranches')); }
+  function auth(r) { if (r.error && r.error.code === 'AUTH') { goLogin(r.error.message); return true; } return false; }
+  async function hitung() { if (!oa() || document.hidden || here()) return; var r = await call('tgc.list', { count: '1' }, { quiet: true }); if (r.ok) info(r.data); }
+  setInterval(hitung, 60000); window.addEventListener('dcscope', function () { setTimeout(hitung, 400); if (here()) DC.openTg(); });
+  var _s = window.show; window.show = show = function (id) { _s(id); if (id === 'v-ord' || id === 'v-home') setTimeout(hitung, 800); };
+  function btn(txt, cls, fn) { var b = mk('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; }
+  function err(msg, ok) { var m = document.getElementById('tgMsg'); if (m) { m.textContent = msg || ''; m.style.color = ok ? '#067647' : ''; } }
+
+  // ---- sambungan dan saklar (Owner dan Developer) ----
+  function cfgCard() {
+    var c = S.cfg, box = mk('div', 'cfg'); if (!c) return box;
+    var siap = !!c.username, on = c.enabled === '1', tes = c.test !== '0';
+    box.appendChild(mk('h3', '', 'Pengaturan bot Telegram'));
+    function ln(t, s, b) { var l = mk('div', 'ln'), d = mk('div', '', t); if (s) d.appendChild(mk('small', '', s)); l.appendChild(d); if (b) l.appendChild(b); box.appendChild(l); }
+    var g = S.st, ket = !siap ? 'Belum tersambung.' : '@' + c.username + (g ? (g.tersambung ? (g.galat && Date.now() / 1000 - g.galat_at < 3600 ? ', ada gangguan: ' + g.galat : ', tersambung') : ', perlu disambungkan ulang') : '');
+    ln('Bot Telegram', ket, btn(siap ? 'Sambungkan ulang' : 'Sambungkan', 'sm', async function () { var b = this; busy(b, true, 'Menyambungkan...'); var r = await call('tg.sambung', {}); busy(b, false, 'Sambungkan'); if (!r.ok) { if (!auth(r)) err(r.error.message); return; } S.st = r.data; await loadCfg(); draw(); err('Tersambung ke @' + r.data.username + '.', true); }));
+    if (siap) {
+      ln(on ? 'Bot menyala' : 'Bot mati', on ? 'Bot membalas pelanggan.' : 'Bot diam dan tombol Telegram di web tersembunyi.', btn(on ? 'Matikan' : 'Nyalakan', on ? 'sm dng' : 'sm', function () { setCfg({ enabled: on ? '0' : '1' }); }));
+      ln(tes ? 'Mode tes' : 'Dibuka untuk semua pelanggan', tes ? 'Hanya orang yang masuk lewat link tes di bawah yang dibalas.' : 'Tombol Telegram tampil di web.', btn(tes ? 'Buka untuk semua' : 'Kembali ke mode tes', 'sm', function () {
+        if (tes && !confirm('Sudah ganti nomor rekening di menu Chatbot WA > Isi bot dengan rekening Bali Fast?\n\nPilih OK hanya kalau sudah. Setelah ini semua pelanggan dibalas bot.')) return; setCfg({ test: tes ? '0' : '1' }); }));
+      if (on && tes) {
+        var a = mk('a', 'sm', 'Tes chat'); a.href = 'https://t.me/' + c.username + '?start=tes_' + c.code; a.target = '_blank'; a.rel = 'noopener'; ln('Coba di Telegram', 'Buka lewat tombol ini lalu tekan START.', a);
+        var w = mk('a', 'sm', 'Tes web'); w.href = WEB + '?tg=' + c.code; w.target = '_blank'; w.rel = 'noopener'; ln('Coba dari web', 'Web terbuka dengan tombol Telegram yang hanya tampil di link ini.', w);
+      }
+    }
+    return box;
+  }
+  async function setCfg(p) { var r = await call('tgc.cfg', p); if (!r.ok) { if (!auth(r)) err(r.error.message); return; } S.cfg = r.data; await loadList(); draw(); err('Tersimpan.', true); }
+  async function loadCfg() { if (!DC.mktOk || !DC.mktOk()) { S.cfg = null; return; } var r = await call('tgc.cfg', {}, { quiet: true }); S.cfg = r.ok ? r.data : null; }
+
+  // ---- daftar ----
+  async function loadList() { var r = await call('tgc.list', { done: S.done ? '1' : '' }, { quiet: true }); if (r.ok) { S.list = r.data; info(r.data); } else if (!auth(r)) { S.list = { rows: [] }; S.err = r.error.message; } }
+  function drawList() {
+    v.appendChild(mk('h2', '', 'Chat Telegram')); v.appendChild(mk('p', 'ket', 'Order dan pertanyaan pelanggan dari Telegram. Bot menjawab dulu, dan kamu bisa mengambil alih kapan saja.'));
+    if (S.cfg) v.appendChild(cfgCard());
+    var m = mk('div', 'msg'); m.id = 'tgMsg'; v.appendChild(m);
+    var p = mk('div', 'per'); [[false, 'Aktif'], [true, 'Selesai']].forEach(function (x) { p.appendChild(btn(x[1], S.done === x[0] ? 'on' : '', async function () { S.done = x[0]; await loadList(); draw(); })); }); v.appendChild(p);
+    var R = (S.list && S.list.rows) || []; if (S.err) { err(S.err); S.err = ''; }
+    if (!R.length) v.appendChild(mk('p', 'muted', S.done ? 'Belum ada chat yang ditandai selesai.' : 'Belum ada chat dari Telegram.'));
+    R.forEach(function (x) {
+      var b = btn('', 'tgl', function () { buka(x.chat_id); }), a = mk('div', 'a'); a.appendChild(mk('b', '', x.name || 'Pelanggan')); a.appendChild(mk('small', '', jam(x.at))); b.appendChild(a); b.appendChild(mk('div', 'c no-ico', x.last || ''));
+      var t = mk('div', 't'); if (x.need && !x.done) t.appendChild(mk('span', 'tag need', 'Perlu dibalas')); if (ST[x.status]) t.appendChild(mk('span', 'tag' + (x.status === 'jadi_pesanan' ? ' ok' : ''), ST[x.status])); if (x.human) t.appendChild(mk('span', 'tag tim', 'Dipegang tim'));
+      t.appendChild(mk('span', 'tag', x.branch_id ? DC.bname(x.branch_id) : 'Outlet belum diketahui')); if (x.test) t.appendChild(mk('span', 'tag', 'Tes')); b.appendChild(t); v.appendChild(b);
+    });
+  }
+
+  // ---- percakapan ----
+  async function buka(id) { S.cur = String(id); S.chat = null; S.msgs = []; S.draft = ''; S.img = ''; await loadChat(); draw(); window.scrollTo(0, 0); }
+  async function loadChat() { var id = S.cur, r = await call('tgc.get', { chat_id: id }, { quiet: true }); if (id !== S.cur) return false; if (!r.ok) { if (!auth(r)) { S.cur = ''; S.err = r.error.message; await loadList(); draw(); } return false; } var a = JSON.stringify([S.chat, S.msgs]); S.chat = r.data.chat; S.msgs = r.data.msgs; return a !== JSON.stringify([S.chat, S.msgs]); }
+  function paintBox(box) {
+    box.textContent = '';
+    S.msgs.forEach(function (m) {
+      var b = mk('div', 'no-ico bb ' + (m.d === 'in' ? 'in' : 'out' + (m.who === 'staff' ? ' staff' : '')), m.b);
+      if (m.foto) { if (S.foto[m.id]) { var i = document.createElement('img'); i.src = S.foto[m.id]; i.alt = 'Foto dari pelanggan'; b.appendChild(i); } else b.appendChild(btn('Lihat foto', 'sm', async function () { var k = this; busy(k, true, 'Memuat...'); var r = await call('tg.foto', { chat_id: S.cur, id: String(m.id) }, { quiet: true }); if (!r.ok) { busy(k, false, 'Lihat foto'); if (!auth(r)) err(r.error.message); return; } S.foto[m.id] = r.data.src; paintBox(box); })); }
+      b.appendChild(mk('small', '', (m.who === 'bot' ? 'Bot, ' : m.who === 'staff' ? (m.by || 'Tim') + ', ' : '') + jam(m.at))); if (m.ok === false) b.appendChild(mk('small', 'er', 'Gagal terkirim')); box.appendChild(b);
+    });
+  }
+  function drawChat() {
+    var c = S.chat, h = mk('div', 'hd'); h.appendChild(btn('‹ Daftar', 'sm', async function () { S.cur = ''; await loadList(); draw(); }));
+    var n = mk('div'); n.appendChild(mk('b', '', c.name || 'Pelanggan')); n.appendChild(mk('small', '', [c.phone ? '+' + c.phone : 'Nomor telepon belum ada', c.username ? '@' + c.username : '', c.branch_id ? DC.bname(c.branch_id) : 'Outlet belum diketahui'].filter(Boolean).join(' · '))); h.appendChild(n); v.appendChild(h);
+    if (c.note) v.appendChild(mk('div', 'nt1', (c.status === 'jadi_pesanan' ? 'Pesanan: ' : 'Ringkasan: ') + c.note));
+    var box = mk('div', 'box'); box.id = 'tgBox'; paintBox(box); v.appendChild(box);
+    var s = mk('div', 'snd'), t = document.createElement('textarea'); t.id = 'tgTxt'; t.maxLength = 1000; t.rows = 1; t.placeholder = 'Balas pelanggan...'; t.setAttribute('aria-label', 'Balasan'); t.value = S.draft; t.oninput = function () { S.draft = t.value; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; };
+    var l = mk('label', '', 'Foto'), f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.onchange = function () { baca(f.files[0]); }; l.appendChild(f);
+    var k = btn('Kirim', '', kirim); k.id = 'tgSend'; s.appendChild(l); s.appendChild(t); s.appendChild(k); v.appendChild(s);
+    var p = mk('div', 'pv hidden'); p.id = 'tgPv'; v.appendChild(p); pv();
+    var m = mk('div', 'msg'); m.id = 'tgMsg'; v.appendChild(m);
+    v.appendChild(mk('div', 'muted', c.human ? 'Tim sedang memegang chat ini, jadi bot diam.' : 'Kalau kamu membalas, bot diam 2 jam di chat ini.'));
+    var a = mk('div', 'act'); a.appendChild(btn('Buat pesanan', 'sm cta', pesanan));
+    a.appendChild(c.human ? btn('Biarkan bot menjawab lagi', 'sm', function () { mode('bot'); }) : btn('Bot diam dulu', 'sm', function () { mode('tim'); }));
+    if (!c.done) a.appendChild(btn('Tandai selesai', 'sm', async function () { if (await mode('selesai')) { S.cur = ''; await loadList(); draw(); } }));
+    var bl = DC.branchList ? DC.branchList() : [];
+    if (bl.length > 1) { var q = document.createElement('select'); q.setAttribute('aria-label', 'Pindahkan ke outlet'); q.appendChild(new Option(c.branch_id ? 'Pindahkan ke outlet...' : 'Pilih outlet...', '')); bl.forEach(function (x) { if (x.branch_id !== c.branch_id) q.appendChild(new Option(x.name, x.branch_id)); }); q.onchange = function () { if (q.value) mode('outlet', q.value); }; a.appendChild(q); }
+    v.appendChild(a); box.scrollTop = box.scrollHeight;
+  }
+  async function mode(x, to) { var r = await call('tgc.mode', { chat_id: S.cur, act: x, to: to || '' }); if (!r.ok) { if (!auth(r)) err(r.error.message); return false; } await loadChat(); if (S.cur && x !== 'selesai') draw(); return true; }
+  function pv() { var p = document.getElementById('tgPv'); if (!p) return; p.textContent = ''; p.classList.toggle('hidden', !S.img); if (!S.img) return; var i = document.createElement('img'); i.src = 'data:image/jpeg;base64,' + S.img; i.alt = 'Foto yang akan dikirim'; p.appendChild(i); p.appendChild(btn('Batal', 'sm', function () { S.img = ''; pv(); })); }
+  function baca(f) {
+    if (!f) return; var fr = new FileReader(); fr.onerror = function () { err('Foto tidak terbaca.'); };
+    fr.onload = function () { var im = new Image(); im.onerror = fr.onerror; im.onload = function () { var z = Math.min(1, 1400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * z); cv.height = Math.round(im.height * z); var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); S.img = cv.toDataURL('image/jpeg', 0.85).split(',')[1]; pv(); }; im.src = fr.result; }; fr.readAsDataURL(f);
+  }
+  async function kirim() {
+    var t = S.draft.trim(); if ((!t && !S.img) || S.busy) return; var b = document.getElementById('tgSend'), id = S.cur; S.busy = true; busy(b, true, 'Mengirim...');
+    var r = await call('tg.kirim', { chat_id: id, text: t, img: S.img }, { quiet: true }); S.busy = false; if (S.cur !== id) return; busy(b, false, 'Kirim');
+    if (!r.ok) { if (!auth(r)) { await loadChat(); if (S.cur) { var q = document.getElementById('tgBox'); if (q) paintBox(q); } err(r.error.message); } return; }
+    S.draft = ''; S.img = ''; await loadChat(); if (S.cur) draw(); var x = document.getElementById('tgTxt'); if (x) x.focus({ preventScroll: true });
+  }
+  // form Pesanan baru + kotak "Isi dengan AI" sudah berisi chat pelanggan; admin tetap memeriksa sebelum menyimpan
+  async function pesanan() {
+    var c = S.chat, L = ['Nama: ' + (c.name || '-'), 'Nomor: ' + (c.phone || '-')]; if (c.note) L.push('Ringkasan: ' + c.note);
+    var ch = S.msgs.filter(function (m) { return m.who === 'cust'; }).map(function (m) { return 'Pelanggan: ' + m.b; }).join('\n'); L.push(ch.slice(-3000));
+    await window.DC_AI(); var x = document.getElementById('slAiText'); if (x && !document.getElementById('v-ai').classList.contains('hidden')) x.value = L.join('\n').slice(0, 3900);
+  }
+
+  function draw() { v.textContent = ''; if (S.cur && S.chat) drawChat(); else drawList(); }
+  async function detak() {   // segarkan sendiri selama halaman terbuka, tanpa mengganggu yang sedang mengetik
+    if (!here() || document.hidden || S.busy || !state.user) return;
+    if (S.cur) { var ubah = await loadChat(); if (!ubah || !S.cur || !here()) return; var b = document.getElementById('tgBox'); if (!b) return; var bawah = b.scrollHeight - b.scrollTop - b.clientHeight < 60, y = b.scrollTop; paintBox(b); b.scrollTop = bawah ? b.scrollHeight : y; }
+    else if (!v.contains(document.activeElement) || document.activeElement === document.body) { var a = JSON.stringify(S.list); await loadList(); if (a !== JSON.stringify(S.list) && here() && !S.cur) draw(); }
+  }
+  setInterval(detak, 6000);
+  DC.openTg = async function (id) {
+    if (!oa()) return; S.cur = ''; S.done = false; S.list = null; S.cfg = null; v.textContent = ''; v.appendChild(mk('h2', '', 'Chat Telegram')); v.appendChild(mk('p', 'muted', 'Memuat...')); show('v-tg'); window.scrollTo(0, 0);
+    if (id) { await buka(id); return; }
+    await Promise.all([loadList(), loadCfg()]); if (here()) draw();
+    if (S.cfg && S.cfg.username) { var r = await call('tg.cek', {}, { quiet: true }); if (r.ok) { S.st = r.data; if (here() && !S.cur) draw(); } }
+  };
+});
+</script>

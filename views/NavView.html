@@ -76,7 +76,8 @@ dcModule('NavView', function () {
       b.appendChild(mk('b', '', n.title)); if (n.body) b.appendChild(mk('span', '', n.body)); b.appendChild(mk('small', '', ntfWhen(n.at)));
       b.onclick = function () {
         closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
-        if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
+        if (/^tg:/.test(n.tab || '')) { if (DC.openTg) DC.openTg(n.tab.slice(3)); }
+        else if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
         else if (n.tab && DC.absenGo) DC.absenGo(n.tab);
       };
       npn.appendChild(b);
@@ -103,6 +104,7 @@ dcModule('NavView', function () {
       if (DC.canSee && DC.canSee()) op.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) op.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
       if (DC.openOld && oa && DC.hasOld && DC.hasOld()) op.push(['📥', 'Order sistem lama', function () { DC.openOld(); }, 0, 'old', 'Dari WhatsApp lama']);
+      if (DC.openTg && oa && (DC.tgInfo.on || DC.mktOk())) op.push(['✈️', 'Chat Telegram', function () { DC.openTg(); }, DC.tgInfo.need]);
       if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Cabang: pilih saat dibuka' : 'Cabang: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
       grp('Operasional', op);
       var tm = [];
