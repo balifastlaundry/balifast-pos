@@ -920,13 +920,27 @@ dcModule('OrdersView', function () {
     return ['cash', 'qris', 'transfer'].indexOf(o.payment_method) < 0 && !parts;
   }
 
+  function urg(o) { if (o.status === 'Dibatalkan' || o.status === 'Selesai') return ''; var r = readyInfo(o), g = guestInfo(o); return (r && r.cls === 'late') || (g && g.cls === 'late') ? 'late' : (r && r.cls === 'soon') || (g && g.cls === 'soon') ? 'soon' : ''; }
+  function quickTabs() {
+    if (!DC.paintTabs) return;
+    var n = function (f) { return list.filter(f).length; }, act = function (o) { return o.status !== 'Dibatalkan' && o.payment_status !== 'lunas'; };
+    function go(f, p) { return function () { var was = filter; filter = f; pmFilter = p; var sel = $('odFilter'); if ([].some.call(sel.options, function (x) { return x.value === f; })) sel.value = f; page = 0; if (was === 'deleted') DC.openOrders(); else refilter(); }; }
+    function T(txt, cls, ic, f, p, c, hide) { return { txt: txt, cls: cls, ic: ic, n: c, run: go(f, p), on: filter === f && pmFilter === p, hide: hide }; }
+    var pn = periodName(), wt = n(function (o) { return act(o) && o.pend_via; });
+    DC.paintTabs({ period: rng.mode === 'all' ? 'Semua waktu' : pn.charAt(0).toUpperCase() + pn.slice(1), extra: ptOnly || ['active', 'cancelled', 'deleted'].indexOf(filter) >= 0 || ['', 'unpaid', 'wait'].indexOf(pmFilter) < 0, tabs: [
+      T('Semua', 'all', '', 'all', '', list.length), T('Telat', 'late', '⚠️', 'late', '', n(function (o) { return urg(o) === 'late'; })), T('Mepet', 'soon', '⏰', 'soon', '', n(function (o) { return urg(o) === 'soon'; })),
+      T('Belum ditimbang', 'wait', '⚖️', 'unweighed', '', n(needWeigh)), T('Belum bayar', 'wait', '💵', 'all', 'unpaid', n(act)), T('Menunggu transfer', 'pend', '🏦', 'all', 'wait', wt, !wt && pmFilter !== 'wait'), T('Selesai', 'done', '✓', 'done', '', n(function (o) { return o.status === 'Selesai'; }))] });
+  }
+
   function renderList() {
+    quickTabs();
     var q = $('odSearch').value.trim().toLowerCase(), qd = digits(q);
     var box = $('odList'); box.textContent = '';
     var rows = list.filter(function (o) {
       var cancelled = o.status === 'Dibatalkan', done = o.status === 'Selesai';
       if (filter === 'active' && (cancelled || done)) return false;
       if (filter === 'unweighed' && !needWeigh(o)) return false;
+      if ((filter === 'late' || filter === 'soon') && urg(o) !== filter) return false;
       if (ptOnly && !o.is_partner) return false;
       if (filter === 'done' && !done) return false;
       if (filter === 'cancelled' && !cancelled) return false;
@@ -952,110 +966,70 @@ dcModule('OrdersView', function () {
     var pages = Math.ceil(rows.length / PER);
     if (page >= pages) page = pages - 1;
     rows.slice(page * PER, page * PER + PER).forEach(function (o, ix) {
-      var row = mk('div', 'urow odrow ov2 ov3');
-      row.appendChild(mk('span', 'sn', String(page * PER + ix + 1)));
-      if (o.is_partner) row.classList.add('oc-pt');
-      // kepala: kode pesanan + harga
-      var head = mk('div', 'ohead');
-      var codeEl = mk('strong', 'ocode'); codeEl.appendChild(mk('span', o.status === 'Dibatalkan' ? 'ocx' : '', o.order_code)); if (o.partner_label) codeEl.appendChild(document.createTextNode(' · ' + o.partner_label)); head.appendChild(codeEl);
-      if (o.brand_tag) codeEl.appendChild(mk('span', 'chip-bd', o.brand_tag));
-      if (o.repeat_n > 0) { var rc = mk('span', 'rpt', 'Repeat ' + o.repeat_n + '×'); rc.title = 'Pesanan ke-' + (o.repeat_n + 1) + ' dari nomor WhatsApp ini'; codeEl.appendChild(rc); }
-      if (o.is_partner) codeEl.appendChild(mk('span', 'chip-pt', '🏢 Partner'));
-      if (DC.scopeAll && DC.scopeAll() && o.branch_id && DC.bname) codeEl.appendChild(mk('span', 'chip-br', '🏬 ' + DC.bname(o.branch_id)));
-      head.appendChild(mk('strong', 'oprice' + (hideP(o) ? ' noprice' : ''), hideP(o) ? 'Belum ditimbang' : rp(o.total)));
-      row.appendChild(head);
-      // pelanggan
-      row.appendChild(mk('div', 'ocust', o.customer_name));
-      var waD = digits(o.whatsapp);
-      if (waD) {
-        var wb = waLabel(mk('button', 'wacopy'), o.whatsapp); wb.type = 'button'; wb.title = 'Ketuk untuk menyalin nomor';
-        wb.onclick = function (ev) { ev.stopPropagation(); DC.copyText(waD, 'Nomor Ter-copy'); };
-        var ww = mk('div', 'ophone'); ww.appendChild(wb); row.appendChild(ww);
-      }
-      // paket
+      var ri = readyInfo(o), gi = guestInfo(o), isPD = o.fulfillment === 'pickup_delivery', done = o.status === 'Selesai', canc = o.status === 'Dibatalkan', recv = !waitRecv(o), paid = o.payment_status === 'lunas';
+      var row = mk('div', 'nk ' + (gi && gi.cls === 'late' ? 'oc-late' : done ? 'oc-done' : canc ? 'oc-canc' : ri && ri.cls === 'late' ? 'oc-late' : (ri && ri.cls === 'soon') || (gi && gi.cls === 'soon') ? 'oc-soon' : (o.is_partner && paid ? 'oc-paid' : 'oc-wait')));
+      // pita atas: hal paling mendesak dari pesanan ini
+      function band(cls, ic, txt, sub) { var e = mk('div', 'nband ' + cls); if (ic) e.appendChild(mk('span', '', ic)); var w = mk('div', 'w', txt); if (sub) w.appendChild(mk('small', '', sub)); e.appendChild(w); row.appendChild(e); return e; }
+      if (canc) band('gone', '❌', 'Dibatalkan'); else if (done) band('fin', '✅', 'Selesai');
+      else if (ri) {
+        var tz = window.DC_TZ || 'Asia/Makassar', rd = new Date(o.ready_at), when = new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ', ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' ' + (window.DC_TZL || 'WITA');
+        var ck = band('oclock ' + ri.cls, ri.cls === 'late' ? '⚠️' : '⏰', ri.cls === 'late' ? 'Terlambat' : ri.cls === 'soon' ? 'Mepet, siap dalam' : 'Siap dalam', (ri.cls === 'late' ? 'Seharusnya ' : '') + when);
+        var cd = mk('span', 'cd', ''); cd.setAttribute('data-r', o.ready_at); ck.appendChild(cd); paintClock(cd, ck);
+      } else if (!recv) band('wait', '⏳', 'Menunggu barang diterima di outlet');
+      var nb = mk('div', 'nb'); row.appendChild(nb);
+      var n1 = mk('div', 'n1'); n1.appendChild(mk('div', 'nm', o.customer_name)); n1.appendChild(mk('div', 'np' + (hideP(o) ? ' no' : ''), hideP(o) ? 'Belum ditimbang' : rp(o.total))); nb.appendChild(n1);
+      var nc = mk('div', 'ncode'); nc.appendChild(mk('span', 'sn', String(page * PER + ix + 1) + '. ')); nc.appendChild(mk('span', canc ? 'ocx' : '', o.order_code)); if (o.partner_label) nc.appendChild(document.createTextNode(' · ' + o.partner_label));
+      if (o.brand_tag) nc.appendChild(mk('span', 'ntag', o.brand_tag));
+      if (o.repeat_n > 0) { var rc = mk('span', 'ntag', 'Repeat ' + o.repeat_n + '×'); rc.title = 'Pesanan ke-' + (o.repeat_n + 1) + ' dari nomor WhatsApp ini'; nc.appendChild(rc); }
+      if (o.is_partner) nc.appendChild(mk('span', 'ntag pt', 'Partner'));
+      if (DC.scopeAll && DC.scopeAll() && o.branch_id && DC.bname) nc.appendChild(mk('span', 'ntag', DC.bname(o.branch_id)));
+      nb.appendChild(nc);
+      // paket + lokasi
       if (o.items_summary || (o.is_partner && o.bag_count)) {
-        var il = mk('div', 'opkg');
-        if (o.is_partner && o.bag_count) il.appendChild(mk('span', 't-bag', '🧺 ' + o.bag_count + ' kantong'));
-        if (o.is_partner && DC.bagColor(o.partner_label || '')) { var bc = DC.bagColor(o.partner_label); il.appendChild(mk('span', 'bagc k-' + bc, bc.toUpperCase())); }
-        String(o.items_summary || '').split(', ').forEach(function (part) {
-          if (!part) return;
-          var seg = part.split(' · ');
-          il.appendChild(mk('span', 't-pkg', seg[0]));
-          if (seg[1] && !(hideP(o) && /\bkg\b/.test(seg[1]))) il.appendChild(mk('span', 't-qty', seg.slice(1).join(' · ')));
+        var il = mk('div', 'npk');
+        if (o.is_partner && o.bag_count) { il.appendChild(mk('span', '', o.bag_count + ' kantong ')); var bc = DC.bagColor(o.partner_label || ''); if (bc) il.appendChild(mk('span', 'bagc k-' + bc, bc.toUpperCase())); il.appendChild(mk('br')); }
+        String(o.items_summary || '').split(', ').forEach(function (part, k) {
+          if (!part) return; var seg = part.split(' · '); if (k) il.appendChild(mk('br'));
+          il.appendChild(document.createTextNode(seg[0])); if (seg[1] && !(hideP(o) && /\bkg\b/.test(seg[1]))) il.appendChild(mk('span', 'q', ', ' + seg.slice(1).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')));
         });
-        row.appendChild(il);
+        nb.appendChild(il);
       }
-      // lokasi + dibuat
-      if (o.location) { var lw = mk('div', 'oloc'); var ln = mk('div'); ln.appendChild(DC.locNode(o.location, o.map_link)); if (o.deliv_location) { var dv = mk('div', 'odlv', 'Antar ke: '); dv.appendChild(DC.locNode(o.deliv_location, o.deliv_map)); ln.appendChild(dv); } lw.appendChild(ln); row.appendChild(lw); }
-      row.appendChild(mk('div', 'omade', '🗓 Dibuat ' + fdate(o.created_at)));
-      // jenis layanan + kotak jadwal
-      var isPD = o.fulfillment === 'pickup_delivery';
-      row.appendChild(mk('div', 'osvc' + (isPD ? '' : ' dr'), String(DC.FUL[o.fulfillment] || o.fulfillment).toUpperCase().replace(' / ', ' & ')));
-      function tbox(cls, label, iso) {
-        var b = mk('div', 'otb ' + cls), w = wparts(iso);
-        b.appendChild(mk('div', 'lb', label));
-        b.appendChild(mk('div', 'tm', w ? tDot(w) : '-'));
-        b.appendChild(mk('div', 'dt', w ? w.d + ' ' + MONTHS[w.m - 1] + ' · ' + (window.DC_TZL || 'WITA') : 'Belum diatur'));
-        return b;
+      if (o.location) { var ln = mk('div', 'nloc'); ln.appendChild(DC.locNode(o.location, o.map_link)); if (o.deliv_location) { var dv = mk('div', '', 'Antar ke: '); dv.appendChild(DC.locNode(o.deliv_location, o.deliv_map)); ln.appendChild(dv); } nb.appendChild(ln); }
+      // rel tahap: diterima > ditimbang > lunas > selesai
+      if (!canc) {
+        var steps = [['Diterima', recv], ['Ditimbang', !!o.weighed], ['Lunas', paid], ['Selesai', done]], cur1 = -1; steps.forEach(function (x, k) { if (cur1 < 0 && !x[1]) cur1 = k; });
+        var rl = mk('div', 'nrail'); steps.forEach(function (x, k) { var s1 = mk('div', x[1] ? 'ok' : k === cur1 ? 'now' : ''); s1.appendChild(mk('i')); s1.appendChild(document.createTextNode(x[0])); rl.appendChild(s1); }); nb.appendChild(rl);
       }
-      var tg = mk('div', 'otimes' + (isPD ? '' : ' one'));
-      if (isPD) {
-        tg.appendChild(tbox('pk', 'PICKUP', o.pickup_scheduled_at));
-        tg.appendChild(tbox('dl', o.status === 'Selesai' ? 'DELIVERY' : 'EST. DELIVERY', o.current_delivery_at || o.ready_at));
-      } else tg.appendChild(tbox('dl', o.status === 'Selesai' ? 'SELESAI' : 'EST. SELESAI', o.ready_at));
-      row.appendChild(tg);
-      var nt = o.extra_notes || o.notes;
-      if (nt) { var nn = mk('div', 'onote'); nn.appendChild(mk('span', '', '📝')); nn.appendChild(mk('span', '', nt)); row.appendChild(nn); }
-      // chip: tenggat (berkedip < 1 jam), kurir, peringatan
-      var ri = readyInfo(o), gi = guestInfo(o);
-      if (gi) row.appendChild(mk('div', 'gdl g' + gi.cls, '⏰ ' + gi.txt));
-      row.classList.add(gi && gi.cls === 'late' ? 'oc-late' : o.status === 'Selesai' ? 'oc-done' : o.status === 'Dibatalkan' ? 'oc-canc' : ri && ri.cls === 'late' ? 'oc-late' : ri && ri.cls === 'soon' ? 'oc-soon' : (o.is_partner && o.payment_status === 'lunas' ? 'oc-paid' : 'oc-wait'));
-      var chips = mk('div', 'ochips');
-      if (ri) {
-        var ck = mk('div', 'oclock ' + (ri.cls === 'late' ? 'late' : ri.cls));
-        var lb = mk('span', 'lb', ri.cls === 'late' ? 'TERLAMBAT' : 'SIAP DALAM'), rd = new Date(o.ready_at), tz = window.DC_TZ || 'Asia/Makassar';
-        lb.appendChild(mk('small', '', (ri.cls === 'late' ? 'Seharusnya ' : '') + new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ' · ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' WITA'));
-        var cw = mk('span', 'cdw'), cd = mk('span', 'cd', ''); cd.setAttribute('data-r', o.ready_at);
-        cw.appendChild(cd); cw.appendChild(mk('small', '', 'Timer'));
-        ck.appendChild(lb); ck.appendChild(cw); paintClock(cd, ck);
-        row.appendChild(ck);
-      }
-      var cr = o.courier;
+      function tbox(label, iso) { var b = mk('div', '', label), w = wparts(iso), t = mk('b', w ? '' : 'kos', w ? tDot(w) + ' ' : 'Belum diatur'); if (w) t.appendChild(mk('small', '', w.d + ' ' + MONTHS[w.m - 1])); b.appendChild(t); return b; }
+      var tg = mk('div', 'ntm' + (isPD ? '' : ' one'));
+      if (isPD) { tg.appendChild(tbox('Pickup', o.pickup_scheduled_at)); tg.appendChild(tbox(done ? 'Delivery' : 'Est. delivery', o.current_delivery_at || o.ready_at)); } else tg.appendChild(tbox((DC.FUL[o.fulfillment] || o.fulfillment) + (done ? ', selesai' : ', est. selesai'), o.ready_at));
+      nb.appendChild(tg);
+      if (gi) nb.appendChild(mk('div', 'gdl g' + gi.cls, '⏰ ' + gi.txt));
+      var nt = o.extra_notes || o.notes; if (nt) { var nn = mk('div', 'onote'); nn.appendChild(mk('span', '', '📝')); nn.appendChild(mk('span', '', nt)); nb.appendChild(nn); }
+      var chips = mk('div', 'ochips'), cr = o.courier;
       if (cr && cr.status) {
         var jt = cr.type === 'pickup' ? 'jemput' : 'antar';
         if (cr.status === 'tersedia') chips.appendChild(mk('span', 'ocour wait', '🛵 Menunggu kurir (' + jt + ')'));
         else if (cr.final) chips.appendChild(mk('span', 'ocour done', '✓ ' + (cr.type === 'pickup' ? 'Dijemput' : 'Diantar') + ' ' + (cr.name || 'kurir')));
         else chips.appendChild(mk('span', 'ocour', '🛵 Diambil ' + (cr.name || 'kurir') + ' · ' + jt));
       }
-      if (needWeigh(o)) chips.appendChild(mk('span', 'chipw', 'BELUM DITIMBANG'));
-      if (o.courier_pay && o.payment_status !== 'lunas' && o.status !== 'Dibatalkan') {
-        var cpm = o.courier_pay.method;
-        chips.appendChild(mk('span', 'cpay ' + cpm, (cpm === 'cash' ? '💵 Kurir terima TUNAI ' : cpm === 'qris' ? '📱 Pelanggan bayar QRIS ' : '🏦 Pelanggan bayar TRANSFER ') + rp(o.courier_pay.amount) + ' · lunasi'));
-      }
-      if (o.fulfillment === 'pickup_delivery' && o.loc_ok === false && dspOn && ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0 && DC.isEditor() && filter !== 'deleted') {
+      if (o.courier_pay && !paid && !canc) { var cpm = o.courier_pay.method; chips.appendChild(mk('span', 'cpay ' + cpm, (cpm === 'cash' ? '💵 Kurir terima TUNAI ' : cpm === 'qris' ? '📱 Pelanggan bayar QRIS ' : '🏦 Pelanggan bayar TRANSFER ') + rp(o.courier_pay.amount) + ' · lunasi')); }
+      if (isPD && o.loc_ok === false && dspOn && !done && !canc && DC.isEditor() && filter !== 'deleted') {
         var lc = mk('span', 'locchip', '📍 Titik lokasi belum diset');
         lc.onclick = function (ev) { ev.stopPropagation(); DC.askLoc({ order_id: o.order_id, order_code: o.order_code, location: o.location, map_link: o.map_link }).then(function (ch) { if (ch) DC.openOrders('', true); }); };
         chips.appendChild(lc);
       }
-      var canRecv = DC.isEditor() && waitRecv(o) && o.status !== 'Dibatalkan' && filter !== 'deleted';
-      if (canRecv) chips.appendChild(mk('span', 'recvnote', '⏳ Menunggu barang diterima di outlet'));
-      if (chips.childNodes.length) row.appendChild(chips);
-      if (o.pending_kind) row.appendChild(mk('div', 'muted', '⏳ Menunggu izin ' + KWHO(o.pending_kind) + ' (' + KTXT[o.pending_kind] + ')'));
-      if (o.delete_reason) row.appendChild(mk('div', 'muted', 'Alasan hapus: ' + o.delete_reason));
-      // kaki: status & pembayaran + tombol aksi
-      var foot = mk('div', 'ofoot'), pills = mk('div', 'opills');
-      pills.appendChild(DC.statusPill(o.status));
-      if (o.status !== 'Dibatalkan') pills.appendChild(DC.payPill(o.payment_status, o.payment_method, o.payment_split, o.pay_channel, o.pend_via));
-      else if (o.payment_status === 'lunas') pills.appendChild(mk('span', 'pill', o.refund_total > 0 ? 'Refund ' + rp(o.refund_total) : 'Lunas, tanpa refund'));
-      adsRows.push([o.order_id, pills]);
-      foot.appendChild(pills);
-      row.appendChild(foot);
+      if (chips.childNodes.length) nb.appendChild(chips);
+      if (o.pending_kind) nb.appendChild(mk('div', 'gdl', '⏳ Menunggu izin ' + KWHO(o.pending_kind) + ' (' + KTXT[o.pending_kind] + ')'));
+      if (o.delete_reason) nb.appendChild(mk('div', 'muted', 'Alasan hapus: ' + o.delete_reason));
+      var pills = mk('div', 'opills'); pills.appendChild(DC.statusPill(o.status));
+      if (!canc) pills.appendChild(DC.payPill(o.payment_status, o.payment_method, o.payment_split, o.pay_channel, o.pend_via)); else if (paid) pills.appendChild(mk('span', 'pill', o.refund_total > 0 ? 'Refund ' + rp(o.refund_total) : 'Lunas, tanpa refund'));
+      adsRows.push([o.order_id, pills]); nb.appendChild(pills);
+      var me = mk('div', 'nmeta'), waD = digits(o.whatsapp);
+      if (waD) { var wb = waLabel(mk('button', 'wacopy'), o.whatsapp); wb.type = 'button'; wb.title = 'Ketuk untuk menyalin nomor'; wb.onclick = function (ev) { ev.stopPropagation(); DC.copyText(waD, 'Nomor Ter-copy'); }; me.appendChild(wb); }
+      me.appendChild(mk('span', '', 'Dibuat ' + fdate(o.created_at).replace(' ' + new Date().getFullYear(), ''))); nb.appendChild(me);
       var act = filter === 'deleted' || !DC.isEditor() ? null : mainAction(o);
-      if (act) {
-        var bw = mk('div', 'obig'), bb = mk('button', act.cls, act.label); bb.type = 'button';
-        bb.onclick = function (ev) { ev.stopPropagation(); act.run(bb); };
-        bw.appendChild(bb); row.appendChild(bw);
-      }
+      if (act) { var bw = mk('div', 'obig'), bb = mk('button', act.cls, act.label); bb.type = 'button'; bb.onclick = function (ev) { ev.stopPropagation(); act.run(bb); }; bw.appendChild(bb); nb.appendChild(bw); }
       row.onclick = function () { DC.openDetail(o.order_id); };
       row.onmouseenter = function () { prefetchDetail(o.order_id); }; row.ontouchstart = function () { prefetchDetail(o.order_id); };
       box.appendChild(row);

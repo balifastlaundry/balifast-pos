@@ -74,7 +74,7 @@ dcModule('ScopeView', function () {
   function logoNode(cls, id) {
     var s = mk('span', cls);
     var lg = id && S.logos[id];
-    var ik = document.querySelector('link[rel=icon]'); if (!lg && id && ik) lg = ik.href;   // logo bawaan
+    var ik = document.querySelector('link[rel=icon]'); if (!lg && id) lg = 'logo-nota.png?v=1';   // logo bawaan
     if (lg) { var im = document.createElement('img'); im.src = lg; im.alt = ''; s.appendChild(im); }
     else s.textContent = id ? (bname(id) || '?').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() || '?' : '🏬';
     return s;
@@ -106,8 +106,17 @@ dcModule('ScopeView', function () {
     return v.replace(/#[0-9a-fA-F]{6}\b/g, function (m) { var r = shift(hx(m), tone); return r ? '#' + r.map(function (x) { return x.toString(16).padStart(2, '0'); }).join('') : m; })
       .replace(/(rgba?\()\s*(\d+),\s*(\d+),\s*(\d+)/g, function (m, p, r, g, b) { var q = shift([+r, +g, +b], tone); return q ? p + q.join(', ') : m; });
   }
+  // tampilan warna muda: bidang biru tua bertulisan putih menjadi biru muda bertulisan biru tua; tirai gelap di belakang pop-up diringankan
+  function lighten(r) {
+    var own = r.parentStyleSheet && r.parentStyleSheet.ownerNode; if (own && own.id === 'bfLook') return;
+    var st = r.style, bg = st.getPropertyValue('background-color') || st.getPropertyValue('background') || '', im = st.getPropertyValue('background-image') || '', col = st.getPropertyValue('color') || '', p = function (v) { var m = /(-?\d+), (-?\d+), (-?\d+)(?:, ([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : /#[0-9a-f]{6}/i.test(v) ? hx(/#[0-9a-f]{6}/i.exec(v)[0]).concat(1) : null; };
+    var c = p(bg) || p(im), h = c && hsl(c[0], c[1], c[2]);
+    if (c && c[3] > .25 && c[3] < .75 && h[2] < .35 && st.position === 'fixed') { st.setProperty('background', 'rgba(74,101,156,.4)', 'important'); return; }
+    var white = /255, 255, 255\)|#fff/i.test(col), dark = (c && c[3] > .9 && h[0] > 194 && h[0] < 236 && h[1] > .2 && h[2] < .64) || /var\(--(brand2?|pri|pri-h|sage2?)[,)]/.test(bg);
+    if (white && dark) { st.setProperty('background', '#bcd6ff', st.getPropertyPriority('background-color') || st.getPropertyPriority('background')); st.setProperty('color', '#15306b', st.getPropertyPriority('color')); }
+  }
   DC.toneHex = function (h, color) { return color && color.toLowerCase() !== '#28516a' ? toneText(h, { c: color }) : h; };
-  var tnOrig = new Map(), tnNow = '', tnCount = 0, SKIP = /k-hitam|k-biru|leaflet|#dcPk|rolebadge/;
+  var tnOrig = new Map(), tnNow = '', tnCount = 0, SKIP = /k-hitam|k-biru|leaflet|rolebadge/;
   function theme(color) {
     color = (color || '#28516a').toLowerCase(); var n = document.styleSheets.length;
     if (color === tnNow && n === tnCount) return;
@@ -123,6 +132,7 @@ dcModule('ScopeView', function () {
           tnOrig.set(r, o);
         }
         o.forEach(function (x) { r.style.setProperty(x[0], base ? x[1] : toneText(x[1], tone), x[2]); });
+        lighten(r);
       }
     }
     for (var s = 0; s < n; s++) { try { walk(document.styleSheets[s].cssRules); } catch (e) {} }
@@ -136,10 +146,10 @@ dcModule('ScopeView', function () {
     var vis = !!state.user && S.loaded && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
     chip.classList.toggle('hidden', !vis); document.body.classList.toggle('dc-chip', vis);
     var bar = document.querySelector('.brand');
-    if (!vis) { if (bar) { bar.style.removeProperty('--dcbrc'); bar.style.removeProperty('--dcbrl'); } if (!state.user) theme(''); return; }
+    if (!vis) { if (bar) { bar.style.removeProperty('--dcbrc'); bar.style.removeProperty('--dcbrl'); } theme('#1a3578'); return; }
     var all = onPk || (isOwner() && S.scope === 'ALL'), id = showing();
     if (bar) { var col = all ? ['#39505e', '#f2f4f6'] : colorOf(id); bar.style.setProperty('--dcbrc', col[0]); bar.style.setProperty('--dcbrl', col[1]); }
-    theme(all ? '' : colorOf(id)[0]);
+    theme('#1a3578');   // satu warna untuk semua outlet; warna outlet hanya di bilah atas dan nota
     chip.textContent = '';
     var lg = mk('span', 'lg'); if (all) lg.textContent = '🏬'; else { var n = logoNode('lg', id); lg = n; }
     chip.appendChild(lg); chip.appendChild(mk('span', 'nm', all ? 'Semua cabang' : bname(id)));

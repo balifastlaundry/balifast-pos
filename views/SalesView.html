@@ -286,7 +286,7 @@ dcModule('SalesView', function () {
   // Warna kantong partner: otomatis dari properti (Apartment = hitam, Villa = biru).
   DC.bagColor = function (prop) { prop = String(prop || ''); return /apartment/i.test(prop) ? 'hitam' : /villa/i.test(prop) ? 'biru' : ''; };
   DC.kv = function (label, value) {
-    var r = mk('div', 'hrow');
+    var r = mk('div', 'hrow kvr');
     r.appendChild(mk('div', 'muted', label));
     r.appendChild(mk('div', '', value));
     return r;

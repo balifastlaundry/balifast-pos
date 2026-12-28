@@ -137,6 +137,7 @@ dcModule('NavView', function () {
     grp('Akun', ak);
     return a;
   }
+  DC.navItems = items;
   async function open() {
     if (!state.user) return;
     nav.textContent = '';
