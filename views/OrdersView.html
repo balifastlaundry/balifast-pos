@@ -981,6 +981,7 @@ dcModule('OrdersView', function () {
       var nc = mk('div', 'ncode'); nc.appendChild(mk('span', 'sn', String(page * PER + ix + 1) + '. ')); nc.appendChild(mk('span', canc ? 'ocx' : '', o.order_code)); if (o.partner_label) nc.appendChild(document.createTextNode(' · ' + o.partner_label));
       if (o.brand_tag) nc.appendChild(mk('span', 'ntag', o.brand_tag));
       if (o.repeat_n > 0) { var rc = mk('span', 'ntag', 'Repeat ' + o.repeat_n + '×'); rc.title = 'Pesanan ke-' + (o.repeat_n + 1) + ' dari nomor WhatsApp ini'; nc.appendChild(rc); }
+      if (o.old_cust) { var oc = mk('span', 'ntag', 'Pelanggan lama'); oc.title = 'Nomor ini pernah order sebelum memakai aplikasi ini'; nc.appendChild(oc); }
       if (o.is_partner) nc.appendChild(mk('span', 'ntag pt', 'Partner'));
       if (DC.scopeAll && DC.scopeAll() && o.branch_id && DC.bname) nc.appendChild(mk('span', 'ntag', DC.bname(o.branch_id)));
       nb.appendChild(nc);
@@ -1684,6 +1685,7 @@ dcModule('OrdersView', function () {
     }
     box.appendChild(DC.kv('Metode layanan', DC.FUL[o.fulfillment] || o.fulfillment));
     if (o.repeat_n > 0) box.appendChild(DC.kv('Repeat order', o.repeat_n + '× (pesanan ke-' + (o.repeat_n + 1) + ' dari nomor ini)'));
+    if (o.old_cust) box.appendChild(DC.kv('Pelanggan lama', 'Ya, pernah order sebelum memakai aplikasi ini'));
     if (o.source) box.appendChild(DC.kv('Sumber pelanggan', o.source));
     if (DC.custAds && DC.isOwner() && !partner && !cancelled) {
       var adk = DC.kv('Biaya iklan pelanggan ini (perkiraan)', 'Memuat...'); box.appendChild(adk);
