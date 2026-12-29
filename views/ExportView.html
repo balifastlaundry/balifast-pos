@@ -161,7 +161,7 @@ dcModule('ExportView', function () {
     var o = data.orders, t = data.totals;
     var summary = [
       ['Laporan Pesanan', 'Bali Fast Laundry'],
-      ['Periode (berdasarkan tanggal pesanan dibuat)', PERIOD[data.period] || data.period],
+      ['Periode (berdasarkan tanggal pesanan dibuat)', data.period === 'range' ? data.from.split('-').reverse().join('-') + ' sampai ' + data.to.split('-').reverse().join('-') : PERIOD[data.period] || data.period],
       ['Dibuat pada', { v: data.generated_at, s: 'dt' }],
       ['Jumlah pesanan', t.count],
       ['Total tagihan (tanpa pesanan dibatalkan)', { v: t.total, s: 'money' }],
@@ -174,14 +174,15 @@ dcModule('ExportView', function () {
     Object.keys(srcs).forEach(function (k) { summary.push(['Sumber pelanggan: ' + k, srcs[k]]); });
     var orderRows = [['No. Closing', 'No. Pesanan (label tas)', 'Brand', 'Tanggal Dibuat', 'Pelanggan', 'WhatsApp', 'Metode Layanan', 'Status Pesanan', 'Item',
       'Subtotal', 'Diskon', 'Biaya Tambahan / Ongkir', 'Total', 'Status Bayar', 'Metode Bayar', 'Tanggal Bayar', 'Dicatat Oleh', 'Refund', 'Diterima Bersih', 'Alasan Batal', 'Catatan', 'Dibuat Oleh',
-      'Sumber', 'Tempat Ambil', 'Tempat Antar', 'Jadwal Pickup', 'Estimasi Selesai', 'Batas Waktu Tamu', 'Jarak (km)', 'Ongkos Antar', 'Properti Partner', 'Kamar', 'Kantong CLEAN (kg)', 'Kantong TREATMENT (kg)', 'Ditimbang', 'Jumlah Kantong', 'Catatan Tambahan', 'Link Google Maps']];
+      'Sumber', 'Tempat Ambil', 'Tempat Antar', 'Jadwal Pickup', 'Estimasi Selesai', 'Batas Waktu Tamu', 'Jarak (km)', 'Ongkos Antar', 'Properti Partner', 'Kamar', 'Kantong CLEAN (kg)', 'Kantong TREATMENT (kg)', 'Ditimbang', 'Jumlah Kantong', 'Catatan Tambahan', 'Link Google Maps', 'Cabang', 'Kampanye Iklan', 'Jenis Pelanggan', 'Biaya Iklan per Pesanan (perkiraan)']];
     o.forEach(function (r) {
       orderRows.push([r.close_code || (r.status === 'Dibatalkan' ? 'BATAL' : (r.payment_status === 'Lunas' ? 'belum closing' : 'belum lunas')), r.order_code, r.brand_tag || '', { v: r.created_at, s: 'dt' }, r.customer_name, r.whatsapp, DC.FUL[r.fulfillment] || r.fulfillment, r.status, r.items,
         { v: r.subtotal, s: 'money' }, { v: r.discount, s: 'money' }, { v: r.extra_fee, s: 'money' }, { v: r.total, s: 'money' },
         r.payment_status, PAYM[r.payment_method] || r.payment_method, { v: r.paid_at, s: 'dt' }, r.paid_by,
         { v: r.refund, s: 'money' }, { v: r.net_paid, s: 'money' }, r.cancel_reason, r.notes, r.created_by,
         r.source, r.location, r.deliv_location || r.location, { v: r.pickup_at, s: 'dt' }, { v: r.est_at, s: 'dt' }, { v: r.guest_deadline, s: 'dt' }, r.delivery_km, { v: r.delivery_fee, s: 'money' },
-        r.partner_property, r.partner_room, r.bag_clean_kg, r.bag_treat_kg, r.weighed, r.bag_count, r.extra_notes, r.map_link]);
+        r.partner_property, r.partner_room, r.bag_clean_kg, r.bag_treat_kg, r.weighed, r.bag_count, r.extra_notes, r.map_link,
+        r.cabang || '', r.kampanye || '', r.pelanggan || '', r.iklan_rp ? { v: Number(r.iklan_rp), s: 'money' } : '']);
     });
     var itemRows = [['No. Pesanan', 'Paket', 'Satuan', 'Jumlah Timbang', 'Jumlah Ditagih', 'Harga Satuan', 'Minimum', 'Subtotal']];
     data.items.forEach(function (i) {
@@ -193,7 +194,7 @@ dcModule('ExportView', function () {
     });
     return [
       { name: 'Ringkasan', header: false, widths: [44, 26], rows: summary },
-      { name: 'Pesanan', header: true, widths: [24, 24, 12, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 30, 18, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36], rows: orderRows },
+      { name: 'Pesanan', header: true, widths: [24, 24, 12, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 30, 18, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36, 24, 18, 16, 22], rows: orderRows },
       { name: 'Item', header: true, widths: [24, 28, 10, 16, 16, 16, 12, 14], rows: itemRows },
       { name: 'Closing', header: true, widths: [14, 26, 14, 24, 16, 16, 18, 16, 16, 16], rows: closeRows }
     ];
@@ -203,18 +204,23 @@ dcModule('ExportView', function () {
   // ---------- Tampilan di dasbor (hanya Owner) ----------
   var wrap = mk('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px';
   var sel = document.createElement('select'); sel.id = 'exPeriod';
-  [['month', 'Bulan ini'], ['today', 'Hari ini'], ['all', 'Semua pesanan']].forEach(function (p) {
+  [['month', 'Bulan ini'], ['today', 'Hari ini'], ['all', 'Semua pesanan'], ['range', 'Pilih tanggal']].forEach(function (p) {
     var op = document.createElement('option'); op.value = p[0]; op.textContent = 'Ekspor: ' + p[1]; sel.appendChild(op);
   });
   var btn = mk('button', 'sm', 'Ekspor ke Excel (.xlsx)'); btn.id = 'exBtn'; btn.type = 'button';
   sel.style.cssText = 'flex:1 1 170px;width:auto;min-width:0'; btn.style.cssText = 'flex:1 1 auto'; wrap.appendChild(sel); wrap.appendChild(btn);
   var msg = mk('div', 'msg'); msg.id = 'exMsg'; msg.style.cssText = 'margin:-6px 0 8px;color:var(--sage)';
-  box.appendChild(wrap); box.appendChild(msg);
+  var rg = mk('div'); rg.id = 'exRange'; rg.style.cssText = 'display:none;flex-wrap:wrap;gap:8px;margin:-4px 0 12px';
+  var dt = function (id, label) { var l = document.createElement('label'); l.style.cssText = 'flex:1 1 140px;min-width:0'; l.textContent = label; var i = document.createElement('input'); i.type = 'date'; i.id = id; i.style.cssText = 'width:100%'; l.appendChild(i); rg.appendChild(l); return i; };
+  var dFrom = dt('exFrom', 'Dari'), dTo = dt('exTo', 'Sampai');
+  sel.addEventListener('change', function () { rg.style.display = sel.value === 'range' ? 'flex' : 'none'; });
+  box.appendChild(wrap); box.appendChild(rg); box.appendChild(msg);
 
   btn.onclick = async function () {
     msg.style.color = 'var(--sage)'; msg.textContent = '';
     busy(btn, true, 'Menyiapkan...');
-    var r = await call('reports.export', { period: sel.value });
+    if (sel.value === 'range' && (!dFrom.value || !dTo.value || dTo.value < dFrom.value)) { busy(btn, false, 'Ekspor ke Excel (.xlsx)'); msg.style.color = 'var(--danger)'; msg.textContent = 'Pilih tanggal dari dan sampai.'; return; }
+    var r = await call('reports.export', { period: sel.value, from: dFrom.value, to: dTo.value });
     busy(btn, false, 'Ekspor ke Excel (.xlsx)');
     if (!r.ok) { msg.style.color = 'var(--danger)'; handleErr(r, 'exMsg'); return; }
     try {
