@@ -100,14 +100,14 @@ dcModule('BotView', function () {
   var T = { branch: '', branches: [], hist: [], busy: false, err: '', draft: '', run: 0 }, tBox = null;
   var EG = ['Halo, mau laundry', 'Berapa harga 1 kg?', 'Hi, can you pick up from my hotel?', 'Baju saya sudah selesai belum?'];
   var STT = { tanya: 'Masih tanya', jadi_pesanan: 'Jadi pesanan', tidak_jadi: 'Tidak jadi' };
-  function tryReset() { T.run++; T.hist = []; T.busy = false; T.err = ''; T.draft = ''; tryPaint(); }
+  function tryReset() { T.run++; T.hist = []; T.form = {}; T.recap = ''; T.busy = false; T.err = ''; T.draft = ''; tryPaint(); }
   async function trySend(text) {
     text = String(text || '').trim(); if (!text || T.busy) return;
     var run = T.run; T.hist.push({ d: 'in', b: text }); T.busy = true; T.err = ''; T.draft = ''; tryPaint();
-    var r = await call('ai.bot', { branch: T.branch, hist: T.hist.filter(function (h) { return h.b; }).map(function (h) { return { d: h.d, b: h.b }; }) }, { quiet: true });
+    var r = await call('ai.bot', { branch: T.branch, hist: T.hist.filter(function (h) { return h.b; }).map(function (h) { return { d: h.d, b: h.b }; }), form: T.form || {}, recap: T.recap || '' }, { quiet: true });
     if (run !== T.run) return;            // sudah dimulai ulang atau ganti outlet selagi menunggu
     T.busy = false;
-    if (r.ok) T.hist.push({ d: 'out', b: r.data.balasan, info: r.data });
+    if (r.ok) T.form = r.data.form || {}, T.recap = r.data.recap || '', T.hist.push({ d: 'out', b: r.data.balasan, info: r.data });
     else { if (r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; } T.hist.pop(); T.draft = text; T.err = r.error.message || 'Bot tidak menjawab.'; }
     tryPaint();
   }
@@ -129,7 +129,7 @@ dcModule('BotView', function () {
       var n = mk('div', 'bbn');
       if (!h.b) n.appendChild(document.createTextNode('(Bot memilih diam.) '));
       n.appendChild(document.createTextNode((STT[h.info.status] || h.info.status) + ' · dijawab ' + h.info.via));
-      if (h.info.perlu_tim) { n.appendChild(document.createElement('br')); n.appendChild(mk('b', '', 'Tim akan dikabari: ')); n.appendChild(document.createTextNode(h.info.catatan || '')); }
+      if (h.info.perlu_tim) { n.appendChild(document.createElement('br')); n.appendChild(mk('b', '', 'Tim akan dikabari: ')); var kt = mk('span', '', h.info.catatan || ''); kt.style.whiteSpace = 'pre-line'; n.appendChild(kt); }
       box.appendChild(n);
     });
     if (T.busy) box.appendChild(mk('div', 'bbn', 'Bot sedang mengetik…'));
@@ -196,6 +196,6 @@ dcModule('BotView', function () {
     });
     root.appendChild(c3); ov.scrollTop = keep;
   }
-  DC.openBot = function () { if (!DC.mktOk()) return; T.run++; T.branch = ''; T.hist = []; T.busy = false; T.err = ''; T.draft = ''; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.msg = ''; S.cfg = null; load(); };
+  DC.openBot = function () { if (!DC.mktOk()) return; T.run++; T.branch = ''; T.hist = []; T.form = {}; T.recap = ''; T.busy = false; T.err = ''; T.draft = ''; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.msg = ''; S.cfg = null; load(); };
 });
 </script>

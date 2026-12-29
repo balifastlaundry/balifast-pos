@@ -34,7 +34,7 @@ dcModule('NavView', function () {
     + '#dcNtf{position:fixed;top:70px;right:10px;width:min(380px,94vw);max-height:72vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 14px 44px rgba(21,41,53,.35);z-index:301;display:none;padding:12px}#dcNtf.on{display:block}'
     + '#dcNtf h3{margin:2px 4px 8px;font-size:17px;color:#28516a;display:flex;align-items:center;justify-content:space-between;gap:8px}#dcNtf h3 button{width:auto;margin:0;padding:6px 10px;font-size:12px;border-radius:10px}'
     + '#dcNtf .nt{display:block;width:100%;text-align:left;border:0;margin:0 0 6px;padding:10px 12px;border-radius:12px;background:#f4f8fb;color:#28516a;font-size:14px;line-height:1.35}'
-    + '#dcNtf .nt.un{background:#fff4d6;box-shadow:inset 3px 0 0 #e0a100}#dcNtf .nt b{display:block;font-size:14px}#dcNtf .nt span{display:block;color:#657983;font-size:13px;margin-top:2px;word-break:break-word}#dcNtf .nt small{display:block;color:#8199a7;font-size:11px;margin-top:3px}'
+    + '#dcNtf .nt.un{background:#fff4d6;box-shadow:inset 3px 0 0 #e0a100}#dcNtf .nt b{display:block;font-size:14px}#dcNtf .nt span{display:block;color:#657983;font-size:13px;margin-top:2px;word-break:break-word;white-space:pre-line}#dcNtf .nt small{display:block;color:#8199a7;font-size:11px;margin-top:3px}'
     + '#dcNtf .em{color:#657983;font-size:14px;padding:14px 6px;text-align:center}';
   document.head.appendChild(bcss);
   var bell = mk('button'); bell.id = 'dcBell'; bell.type = 'button'; bell.setAttribute('aria-label', 'Notifikasi'); bell.className = 'hidden'; bell.textContent = '🔔';
