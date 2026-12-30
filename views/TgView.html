@@ -26,7 +26,7 @@
 dcModule('TgView', function () {
   var DC = window.DC, S = { list: null, done: false, cfg: null, st: null, cur: '', chat: null, msgs: [], draft: '', img: '', busy: false, foto: {}, open: false };
   DC.tgInfo = { on: false, need: 0 };
-  var WEB = 'https://balifastlaundry.github.io/balifast-web/';
+  var WEB = 'https://balifastlaundry.com/';
   var v = mk('div', 'card hidden'); v.id = 'v-tg'; document.getElementById('dcWrap').appendChild(v); VIEWS.push('v-tg');
   var ST = { jadi_pesanan: 'Pesanan lengkap', tidak_jadi: 'Tidak jadi' };
   function here() { return !v.classList.contains('hidden'); }
