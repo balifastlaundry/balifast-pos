@@ -205,7 +205,7 @@
   .tline { font-size:13px; margin-top:3px; line-height:1.5; }
   .t-pkg { color:#337eac; font-weight:700; }
   .t-qty { color:#16547a; font-weight:700; background:#ddedf7; padding:1px 8px; border-radius:99px; font-size:12px; }
-  .bagc { display:inline-block; padding:2px 10px; border-radius:99px; font-weight:800; font-size:12px; color:#fff; }
+  .bagc { background:#526b79; display:inline-block; padding:2px 10px; border-radius:99px; font-weight:800; font-size:12px; color:#fff !important; }
   .bagc.k-hitam { background:#1a1f23; } .bagc.k-biru { background:#1e6fd9; }
   .t-bag { color:#8a5a00; font-weight:700; background:#fff1c9; padding:1px 8px; border-radius:99px; font-size:12px; }
   .t-date { color:#3f5f8f; font-weight:600; }
@@ -823,6 +823,8 @@ dcModule('OrdersView', function () {
     });
   }
 
+  function ptToday() { return new Date(Date.now() + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10); }
+  function ptDmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
   // Satu tombol besar di kartu, berubah menurut tahap pesanan (owner/manager/developer/admin).
   function mainAction(o) {
     if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return null;
@@ -841,7 +843,7 @@ dcModule('OrdersView', function () {
     }
     if (needWeigh(o)) return { label: 'Timbang', cls: '', run: function (b) { quickWeigh(o, b); } };
     if (o.weighed) {
-      if (o.payment_status === 'lunas') return { label: 'Selesai', cls: 'fin', run: function () { quickFinish(o); } };
+      if (o.payment_status === 'lunas' || (o.is_partner && o.partner_tempo != null)) return { label: 'Selesai', cls: 'fin', run: function () { quickFinish(o); } };
       return { label: 'Lunasi', cls: 'pay', run: function () { DC.openDetail(o.order_id).then(function () { setTimeout(function () { var pb = document.getElementById('odPaySec'); if (pb) pb.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }); } };
     }
     return null;
@@ -983,12 +985,13 @@ dcModule('OrdersView', function () {
       if (o.repeat_n > 0) { var rc = mk('span', 'ntag', 'Repeat ' + o.repeat_n + '×'); rc.title = 'Pesanan ke-' + (o.repeat_n + 1) + ' dari nomor WhatsApp ini'; nc.appendChild(rc); }
       if (o.old_cust) { var oc = mk('span', 'ntag', 'Pelanggan lama'); oc.title = 'Nomor ini pernah order sebelum memakai aplikasi ini'; nc.appendChild(oc); }
       if (o.is_partner) nc.appendChild(mk('span', 'ntag pt', 'Partner'));
+      if (o.partner_due && !canc && o.payment_status !== 'lunas') { var pl = o.partner_due < ptToday(); var ptg = mk('span', 'ntag pt', (pl ? 'Lewat tempo ' : 'Tempo ') + ptDmy(o.partner_due)); if (pl) ptg.style.cssText = 'background:#fbe3e0;color:#a32a1d'; nc.appendChild(ptg); }
       if (DC.scopeAll && DC.scopeAll() && o.branch_id && DC.bname) nc.appendChild(mk('span', 'ntag', DC.bname(o.branch_id)));
       nb.appendChild(nc);
       // paket + lokasi
       if (o.items_summary || (o.is_partner && o.bag_count)) {
         var il = mk('div', 'npk');
-        if (o.is_partner && o.bag_count) { il.appendChild(mk('span', '', o.bag_count + ' kantong ')); var bc = DC.bagColor(o.partner_label || ''); if (bc) il.appendChild(mk('span', 'bagc k-' + bc, bc.toUpperCase())); il.appendChild(mk('br')); }
+        if (o.is_partner && o.bag_count) { il.appendChild(mk('span', '', o.bag_count + ' kantong ')); var bc = DC.bagOf(o); if (bc) il.appendChild(mk('span', 'bagc ' + DC.bagCls(bc), bc.toUpperCase())); il.appendChild(mk('br')); }
         String(o.items_summary || '').split(', ').forEach(function (part, k) {
           if (!part) return; var seg = part.split(' · '); if (k) il.appendChild(mk('br'));
           il.appendChild(document.createTextNode(seg[0])); if (seg[1] && !(hideP(o) && /\bkg\b/.test(seg[1]))) il.appendChild(mk('span', 'q', ', ' + seg.slice(1).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')));
@@ -1193,12 +1196,12 @@ dcModule('OrdersView', function () {
     if (o.guest_deadline) L.push('⏰ ' + (DLK[o.guest_deadline_kind] || 'Batas waktu tamu').toUpperCase() + ': ' + dw(wparts(o.guest_deadline)));
     if (o.status === 'Dibatalkan') L.push('❌ DIBATALKAN');
     L.push('👤 ' + c.full_name);
-    L.push('📱 +' + digits(c.whatsapp));
+    if (digits(c.whatsapp)) L.push('📱 +' + digits(c.whatsapp));
     L.push('');
     var pick = wparts(o.pickup_scheduled_at), loc = o.location || c.address;
     if (o.fulfillment === 'pickup_delivery') {
       L.push('📍 LOKASI PICKUP');
-      if (o.partner_property) L.push(o.partner_property + (o.partner_room ? '\nRoom ' + o.partner_room : ''));
+      if (o.partner_property) L.push(o.partner_property + (o.partner_room ? '\nRoom ' + o.partner_room : '') + (o.partner && o.partner.partner_id && o.location ? '\n' + o.location : ''));
       else if (loc) L.push(loc);
       if (o.map_link) L.push('🗺️ ' + o.map_link);
       if (o.deliv_location) { L.push('🏨 ANTAR KE: ' + o.deliv_location); if (o.deliv_map) L.push('🗺️ ' + o.deliv_map); }
@@ -1216,7 +1219,7 @@ dcModule('OrdersView', function () {
       var billed = DC.billed(i.quantity, i.min_qty, i.exact);
       L.push('・Jumlah: ' + String(i.quantity).replace('.', ',') + ' ' + i.unit + (billed !== i.quantity ? ' (ditagih ' + String(billed).replace('.', ',') + ' ' + i.unit + ')' : ''));
     });
-    if (o.partner_property) L.push('・Kantong: ' + (DC.bagColor(o.partner_property) ? DC.bagColor(o.partner_property).toUpperCase() + ', ' : '') + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
+    if (o.partner_property) L.push('・Kantong: ' + (DC.bagOf(o) ? DC.bagOf(o).toUpperCase() + ', ' : '') + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
     if (o.notes) L.push('・Catatan: ' + o.notes);
     if (o.extra_notes) L.push('・' + o.extra_notes);
     L.push('');
@@ -1225,6 +1228,8 @@ dcModule('OrdersView', function () {
       L.push('💳 Pembayaran: ' + payTextOf(d.payment));
     } else {
       if (d.payment && d.payment.pend_via) L.push('🟡 SUDAH TRANSFER (' + DC.CHAN[d.payment.pend_via] + '), MENUNGGU MASUK. JANGAN DITAGIH.'); else L.push('🔴 BELUM LUNAS');
+      if (o.partner && o.partner.due) L.push('🗓️ Jatuh tempo: ' + ptDmy(o.partner.due));
+      if (o.partner && o.partner.pay) L.push('💳 Cara bayar: ' + o.partner.pay);
     }
     if (o.weighed) L.push('💰 Total: ' + rp(o.total));
     L.push('');
@@ -1728,10 +1733,19 @@ dcModule('OrdersView', function () {
       tr.appendChild(tv); box.appendChild(tr);
     }
     if (partner) {
-      box.appendChild(DC.kv('Properti', o.partner_property + (o.partner_room ? ' · Kamar ' + o.partner_room : '')));
-      var bgc = DC.bagColor(o.partner_property);
-      if (bgc) { var bkv = DC.kv('Warna kantong', ''); var bs = bkv.lastChild || bkv; bs.textContent = ''; bs.appendChild(mk('span', 'bagc k-' + bgc, bgc.toUpperCase())); box.appendChild(bkv); }
+      box.appendChild(DC.kv(o.partner && o.partner.partner_id ? 'Partner' : 'Properti', o.partner_property + (o.partner_room ? ' · Kamar ' + o.partner_room : '')));
+      var bgc = DC.bagOf(o);
+      if (bgc) { var bkv = DC.kv('Tanda kantong', ''); var bs = bkv.lastChild || bkv; bs.textContent = ''; var bg1 = mk('span', 'bagc ' + DC.bagCls(bgc), bgc.toUpperCase()); bg1.style.setProperty('color', '#fff', 'important'); bs.appendChild(bg1); box.appendChild(bkv); }
       box.appendChild(DC.kv('Jumlah kantong', (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' · CLEAN ' + (o.bag_clean_kg || 0) + ' kg · TREATMENT ' + (o.bag_treat_kg || 0) + ' kg' : '')));
+      if (o.partner) {
+        box.appendChild(DC.kv('Tempo', o.partner.due ? DC.ptTempo(o.partner.tempo) + ', jatuh tempo ' + ptDmy(o.partner.due) + (!paid && !cancelled && o.partner.due < ptToday() ? ' (LEWAT)' : '') : 'Bayar langsung'));
+        if (o.partner.pay) box.appendChild(DC.kv('Cara bayar', o.partner.pay));
+        if (DC.isEditor() && !d.deleted && !cancelled && !paid) box.appendChild(smallBtn('Ubah tempo / cara bayar', function () {
+          askReason({ title: 'Tempo dan cara bayar', text: 'Tempo dihitung dari tanggal pesanan dibuat. Kosongkan tempo untuk bayar langsung.', needReason: false, go: 'Simpan',
+            input: { type: 'text', label: 'Cara bayar', value: o.partner.pay, max: 120 }, extra: { label: 'Tempo (hari)', value: o.partner.tempo == null ? '' : String(o.partner.tempo), placeholder: 'Kosong = bayar langsung' },
+            run: function (v, a, k) { return call('orders.partnerTerm', { order_id: o.order_id, tempo_days: k, pay_note: v }); }, done: function (x) { DC.dropHomeCache(); DC.showDetail(x, 'Tempo dan cara bayar disimpan.'); } });
+        }));
+      }
     }
 
     tasksSection(box, d);
@@ -1810,11 +1824,11 @@ dcModule('OrdersView', function () {
     if (o.fulfillment === 'pickup_delivery') box.appendChild(DC.kv('Jadwal pickup', fdate(o.pickup_scheduled_at)));
     if (o.fulfillment === 'pickup_delivery') schedBtn('pickup');
     box.appendChild(DC.kv('Diterima outlet', fdate(o.outlet_received_at)));
-    box.appendChild(DC.kv(partner ? 'Estimasi antar (manual)' : 'Estimasi selesai', fdate(o.est_completion_at)));
+    box.appendChild(DC.kv(partner && !(o.partner && o.partner.partner_id) ? 'Estimasi antar (manual)' : 'Estimasi selesai', fdate(o.est_completion_at)));
     if (partner && DC.isEditor() && !d.deleted && ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0) {
       box.appendChild(smallBtn(o.est_completion_at ? 'Ubah estimasi antar' : 'Atur estimasi antar', function () {
         askReason({
-          title: 'Estimasi antar partner', text: 'Pesanan partner tidak punya estimasi otomatis. Isi tanggal dan jam laundry akan diantar (waktu Bali / WITA).',
+          title: 'Estimasi antar partner', text: 'Isi tanggal dan jam laundry akan diantar (waktu Bali / WITA).',
           needReason: false, go: 'Simpan estimasi', input: { type: 'datetime-local', label: 'Tanggal dan jam (WITA)', value: toLocalInput(o.est_completion_at) },
           run: function (val) {
             if (!val) return Promise.resolve({ ok: false, error: { code: 'VALIDATION', message: 'Isi tanggal dan jam estimasi antar.' } });
@@ -2075,7 +2089,7 @@ dcModule('OrdersView', function () {
     }
 
     var inReady = o.status === 'Siap Diambil' || o.status === 'Siap Diantar' || o.status === 'Sedang Diantar';
-    if (inReady && !(o.weighed && paid)) box.appendChild(mk('div', 'muted', 'Status Selesai tersedia setelah pesanan ditimbang dan lunas.' + (o.weighed ? ' Klik "Tandai Lunas" di bagian Pembayaran.' : '')));
+    if (inReady && !(o.weighed && (paid || (o.partner && o.partner.tempo != null)))) box.appendChild(mk('div', 'muted', 'Status Selesai tersedia setelah pesanan ditimbang dan lunas.' + (o.weighed ? ' Klik "Tandai Lunas" di bagian Pembayaran.' : '')));
     if (d.can_cancel) {
       var cc = mk('div', 'ctl');
       cc.appendChild(smallBtn('Batalkan Pesanan', function () { askCancel(d, paid); }, 'dng'));
@@ -2101,7 +2115,7 @@ dcModule('OrdersView', function () {
 
   // ================= TIMBANG =================
   function openWeigh(d) {
-    var o = d.order, paid = !!d.payment && d.payment.status === 'lunas', partner = !!o.partner_property;
+    var o = d.order, paid = !!d.payment && d.payment.status === 'lunas', partner = o.partner ? !!o.partner.bulk : !!o.partner_property;
     var request = !DC.isOwner() && (o.weighed || paid);
     wg = { d: d, partner: partner, request: request, rows: [] };
     $('wgTitle').textContent = (request ? 'Minta Ubah Timbangan ' : o.weighed ? 'Ubah Timbangan ' : 'Timbang ') + o.order_code;
@@ -2277,7 +2291,7 @@ dcModule('OrdersView', function () {
     var partner = !!ed.d.order.partner_property;
     var items = ed.rows.map(function (r) {
       var it = { item_id: r.item.item_id };
-      if (!partner) it.quantity = r.item.quantity;
+      if (!partner || (ed.d.order.partner && !ed.d.order.partner.bulk)) it.quantity = r.item.quantity;
       if (r.sel && r.sel.value !== r.item.package_id) it.package_id = r.sel.value;
       return it;
     });

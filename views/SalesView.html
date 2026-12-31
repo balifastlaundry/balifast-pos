@@ -31,7 +31,7 @@
   a.locl { color:#1a5fb4; font-weight:700; text-decoration:underline; text-decoration-color:rgba(26,95,180,.35); text-underline-offset:3px; }
   a.locl:hover { text-decoration-color:#1a5fb4; }
   .ptbag { margin-top:10px; padding:12px 14px; border-radius:14px; font-weight:800; font-size:16px; letter-spacing:.3px; }
-  .ptbag:empty { display:none; }
+  .ptbag { background:#e6eef3; color:#1b4056; } .ptbag:empty { display:none; }
   .ptbag.k-hitam { background:#1a1f23; color:#fff; border:2px solid #000; }
   .ptbag.k-biru { background:#1e6fd9; color:#fff; border:2px solid #0f4fa8; }
 </style>
@@ -102,6 +102,22 @@
         <div id="slPtCard" class="ptcard hidden"></div>
       </div>
 
+      <div id="slNoPart" class="hidden bub pt">
+        <div class="bt">💲 Harga &amp; kantong</div>
+        <div class="seg" id="slPtMode">
+          <button type="button" data-pm="fix" aria-pressed="true">Harga tetap per kg</button>
+          <button type="button" data-pm="paket" aria-pressed="false">Paket biasa</button>
+        </div>
+        <div id="slPtPrice" class="info" style="margin-top:10px"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label for="slPtBags">Jumlah kantong</label><input id="slPtBags" type="text" inputmode="numeric" maxlength="3" placeholder="Contoh: 3"></div>
+          <div><label for="slPtRoom">Nomor kamar</label><input id="slPtRoom" type="text" maxlength="30" placeholder="Boleh kosong"></div>
+        </div>
+        <div id="slPtKgW"><label for="slPtKg">Berat timbangan (kg), kalau sudah ditimbang</label><input id="slPtKg" type="text" inputmode="decimal" maxlength="8" placeholder="Kosongkan kalau belum ditimbang"></div>
+        <div id="slPtBag" class="ptbag"></div>
+        <div class="muted" id="slPtInfo" style="margin-top:6px"></div>
+      </div>
+
       <div id="slNoCust">
        <div class="bub">
         <div class="bt">🧺 Layanan &amp; item</div>
@@ -111,9 +127,11 @@
           <option value="dropoff">Drop-off (pelanggan datang ke outlet)</option>
         </select>
 
+        <div id="slNoItemsW">
         <label>Item</label>
         <div id="slNoItems"></div>
         <button id="btnSlNoAddItem" class="ghost">+ Tambah item</button>
+        </div>
        </div>
 
         <div id="slNoBrW" class="bub hidden">
@@ -145,14 +163,23 @@
           <input id="slNoDlv" type="text" maxlength="300" placeholder="Sama dengan lokasi pickup">
         </div>
 
-        <div class="bub">
+        <div class="bub" id="slNoDkBub">
           <div class="bt">⏰ Batas waktu tamu</div>
           <label for="slNoDk">Tamu checkout atau terbang?</label>
           <select id="slNoDk"><option value="">Tidak ada / belum tahu</option><option value="checkout">Checkout hotel</option><option value="flight">Penerbangan</option><option value="lainnya">Batas waktu lain</option></select>
           <div id="slNoDkW" class="hidden"><label>Tanggal dan jam (WITA)</label><div id="slNoDkBox"></div></div>
         </div>
 
-        <div class="bub">
+        <div class="bub pt hidden" id="slPtPay">
+          <div class="bt">🗓️ Tempo &amp; pembayaran</div>
+          <label for="slPtTempo">Tempo (hari)</label>
+          <input id="slPtTempo" type="text" inputmode="numeric" maxlength="3" placeholder="Kosong = bayar langsung">
+          <div class="muted" id="slPtDue" style="margin-top:6px"></div>
+          <label for="slPtPayN">Cara bayar</label>
+          <input id="slPtPayN" type="text" maxlength="120" placeholder="Contoh: transfer tiap tanggal 5">
+        </div>
+
+        <div class="bub" id="slNoSrcBub">
           <div class="bt">📣 Asal pelanggan</div>
           <label for="slNoSrc">Asal pelanggan (wajib)</label>
           <select id="slNoSrc"></select>
@@ -162,27 +189,6 @@
             <div class="muted" id="slNoCampHint" style="margin-top:4px"></div>
           </div>
         </div>
-      </div>
-
-      <div id="slNoPart" class="hidden bub pt">
-        <div class="bt">🧺 Detail order partner</div>
-        <label for="slPtProp">Properti partner</label>
-        <select id="slPtProp"></select>
-        <div id="slPtBag" class="ptbag"></div>
-        <div class="muted" id="slPtHint" style="margin-top:6px"></div>
-        <div class="muted" style="margin-top:4px"><a id="slPtMap" target="_blank" rel="noopener">Lihat lokasi di Google Maps</a></div>
-        <div style="margin-top:10px"><a id="slPtRoomT" href="#" style="font-size:14px">+ Tambah nomor kamar (opsional)</a></div>
-        <div id="slPtRoomW" class="hidden">
-          <label for="slPtRoom" id="slPtRoomL">Nomor kamar (opsional)</label>
-          <input id="slPtRoom" type="text" maxlength="30" placeholder="Contoh: 305">
-        </div>
-        <label for="slPtBags">Jumlah kantong</label>
-        <input id="slPtBags" type="text" inputmode="numeric" placeholder="Contoh: 3">
-        <label for="slPtPrice">Harga per kg (Rp) · tetap, sesuai Paket &amp; Harga</label>
-        <input id="slPtPrice" type="text" inputmode="numeric" readonly style="background:var(--brand3)">
-        <label for="slPtLoc">Lokasi (opsional)</label>
-        <input id="slPtLoc" type="text" maxlength="300">
-        <div class="muted" id="slPtInfo" style="margin-top:6px"></div>
       </div>
 
       <div class="bub">
@@ -284,7 +290,10 @@ dcModule('SalesView', function () {
     return mk('span', 'pill ' + cls, st);
   };
   // Warna kantong partner: otomatis dari properti (Apartment = hitam, Villa = biru).
-  DC.bagColor = function (prop) { prop = String(prop || ''); return /apartment/i.test(prop) ? 'hitam' : /villa/i.test(prop) ? 'biru' : ''; };
+  DC.bagColor = function (prop) { prop = String(prop || ''); return /^partner apartment/i.test(prop) ? 'hitam' : /^partner villa/i.test(prop) ? 'biru' : ''; };
+  // Tanda kantong sebuah pesanan: dari data partner, atau aturan lama.
+  DC.bagOf = function (o) { return String((o.partner && o.partner.bag) || o.partner_bag || DC.bagColor(o.partner_property || o.partner_label || '') || '').trim(); };
+  DC.bagCls = function (b) { b = String(b || '').toLowerCase(); return b === 'hitam' ? 'k-hitam' : b === 'biru' ? 'k-biru' : ''; };
   DC.kv = function (label, value) {
     var r = mk('div', 'hrow kvr');
     r.appendChild(mk('div', 'muted', label));
@@ -384,6 +393,7 @@ dcModule('SalesView', function () {
 
   // Paket laundry: delivery = pickup + durasi paket terlama. Shoe Cleaning: hanya keterangan rentang 24 jam.
   function orderKinds() {
+    if (orderMode === 'partner' && ptMode === 'fix') { var cp = curPt(); return { dur: cp ? Math.round(Number(cp.dur_hours || 24) * 60) : 0, shoe: false, laundry: !!cp }; }
     var maxD = 0, shoe = false, laundry = false;
     rows.forEach(function (r) {
       var p = pkgById(r.sel.value);
@@ -586,9 +596,8 @@ dcModule('SalesView', function () {
   };
 
   // ================= PESANAN BARU =================
-  var orderMode = 'customer', sources = [], campaigns = [], partnerCfg = { props: {}, map: '' }, lastLocAuto = '';
-
-  function partnerPkg() { return pk.packages.filter(isPartnerPkg)[0]; }
+  var orderMode = 'customer', sources = [], campaigns = [], lastLocAuto = '', partners = [], ptEdit = false, ptMode = 'fix', ptId = '', lastMapAuto = '';
+  function curPt() { return partners.filter(function (x) { return x.partner_id === ptId; })[0] || null; }
 
   // Ongkir antar-jemput: gratis sampai batas km, lebih dari itu tarif per kelipatan km (aturan dari Pengaturan).
   function feeFor(km, hasShoe) {
@@ -627,7 +636,7 @@ dcModule('SalesView', function () {
     if (r.ok && !warm) { fdCache = r.data; fdAt = Date.now(); }
     $('slNoLoad').textContent = '';
     if (!r.ok) { handleErr(r, 'slNoMsg'); return; }
-    partnerCust = r.data.partner_customer || null; pk = r.data.packages; cust = r.data.customers; fees = r.data.fees; sources = r.data.sources; campaigns = r.data.campaigns || []; partnerCfg = r.data.partner;
+    partnerCust = r.data.partner_customer || null; pk = r.data.packages; cust = r.data.customers; fees = r.data.fees; sources = r.data.sources; campaigns = r.data.campaigns || []; partners = r.data.partners || []; ptEdit = !!r.data.partner_edit;
     $('slNoBody').classList.remove('hidden');
     aiOn = !!r.data.ai; aiDone = false; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
     $('btnSlNoAi').classList.toggle('hidden', !r.data.ai);
@@ -645,59 +654,78 @@ dcModule('SalesView', function () {
     $('slNoSrc').innerHTML = '<option value="">Pilih asal pelanggan</option>' + sources.map(function (s) { return '<option>' + s + '</option>'; }).join('');
     if (sources.indexOf('Google Ads') >= 0) $('slNoSrc').value = 'Google Ads';
     campFill(); campToggle();
-    $('slPtProp').innerHTML = Object.keys(partnerCfg.props).map(function (k) { return '<option>' + k + '</option>'; }).join('');
-    $('slPtMap').href = partnerCfg.map;
-    ['slPtRoom', 'slPtBags', 'slPtLoc'].forEach(function (id) { $(id).value = ''; });
-    var pp = partnerPkg(); $('slPtPrice').value = pp ? String(pp.unit_price) : '';
-    $('slPtLoc').placeholder = 'Kosongkan untuk memakai lokasi partner';
-    $('slPtRoomW').classList.add('hidden'); $('slPtRoomT').classList.remove('hidden');
+    ['slPtRoom', 'slPtBags', 'slPtKg', 'slPtTempo', 'slPtPayN'].forEach(function (id) { $(id).value = ''; });
+    ptId = partners.length === 1 ? partners[0].partner_id : ''; ptMode = 'fix'; lastMapAuto = '';
     renderKmOptions();
     kmBack(); $('slNoItems').textContent = ''; rows = [];
     addItemRow();
     renderChosen();
+    ptApply();
     setMode('customer');
   };
 
   function setMode(m) {
     orderMode = m;
     [].forEach.call($('slNoMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-    $('slNoCust').classList.toggle('hidden', m !== 'customer');
-    $('slNoPart').classList.toggle('hidden', m !== 'partner');
-    $('slCustBox').classList.toggle('hidden', m === 'partner');
-    $('slPtCard').classList.toggle('hidden', m !== 'partner');
-    $('slBubWhoT').textContent = m === 'partner' ? '🏢 Partner' : '👤 Pelanggan';
-    $('slBubWho').classList.toggle('pt', m === 'partner');
-    if (m === 'partner') { renderPartnerCard(); onPropChange(); }
-    recalc();
+    var pt = m === 'partner';
+    $('slNoPart').classList.toggle('hidden', !pt); $('slPtPay').classList.toggle('hidden', !pt);
+    $('slNoDkBub').classList.toggle('hidden', pt); $('slNoSrcBub').classList.toggle('hidden', pt);
+    $('slCustBox').classList.toggle('hidden', pt); $('slPtCard').classList.toggle('hidden', !pt);
+    $('slBubWhoT').textContent = pt ? '🏢 Partner' : '👤 Pelanggan';
+    $('slBubWho').classList.toggle('pt', pt);
+    $('slNoFul').options[1].textContent = pt ? 'Drop-off (barang diantar atau sudah ada di outlet)' : 'Drop-off (pelanggan datang ke outlet)';
+    var auto = pt ? ((curPt() || {}).address || '') : ((chosen && chosen.address) || ''), am = pt ? ((curPt() || {}).map_link || '') : '';
+    locAuto(auto, am);
+    if (pt) renderPartnerCard();
+    ptItems(); recalc();
   }
   [].forEach.call($('slNoMode').querySelectorAll('button'), function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
 
-  function onPropChange() {
-    var c = partnerCfg.props[$('slPtProp').value] || {};
-    $('slPtHint').textContent = c.bag ? 'Kantong ' + c.bag + ', PIC ' + c.pic + '. Barang bernoda tetap di kantong TREATMENT, kirim foto.' : '';
-    var bag = String(c.bag || '').toLowerCase(), bx = $('slPtBag');
-    bx.className = 'ptbag ' + (bag === 'hitam' ? 'k-hitam' : bag === 'biru' ? 'k-biru' : '');
-    bx.textContent = bag ? '🛍️ Warna kantong: ' + bag.toUpperCase() : '';
+  // Lokasi dan link peta bawaan; yang sudah diketik sendiri tidak ditimpa.
+  function locAuto(loc, map) {
+    var a = $('slNoLoc'), b = $('slNoMap');
+    if (!a.value.trim() || a.value.trim() === lastLocAuto) { a.value = loc; lastLocAuto = loc; }
+    if (!b.value.trim() || b.value.trim() === lastMapAuto) { b.value = map; lastMapAuto = map; }
   }
-  $('slPtRoomT').onclick = function (e) { e.preventDefault(); $('slPtRoomW').classList.remove('hidden'); $('slPtRoomT').classList.add('hidden'); $('slPtRoom').focus(); };
-  $('slPtProp').onchange = function () { onPropChange(); recalc(); };
-  ['slPtBags', 'slPtPrice'].forEach(function (id) { $(id).oninput = function () { recalc(); }; });
+  function ptItems() { $('slNoItemsW').classList.toggle('hidden', orderMode === 'partner' && ptMode === 'fix'); }
+  function setPtMode(m) {
+    ptMode = m;
+    [].forEach.call($('slPtMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.pm === m)); });
+    ptItems();
+  }
+  [].forEach.call($('slPtMode').querySelectorAll('button'), function (b) { b.onclick = function () { setPtMode(b.dataset.pm); recalc(); }; });
+  // Isian awal mengikuti data partner; tempo dan cara bayar boleh diubah per pesanan.
+  function ptApply() {
+    var c = curPt();
+    $('slPtTempo').value = c && c.tempo_days != null ? String(c.tempo_days) : ''; $('slPtPayN').value = c ? c.pay_note : '';
+    setPtMode(c ? c.price_mode : 'fix');
+    var bag = c ? c.bag_color : '', bx = $('slPtBag'); bx.className = 'ptbag ' + DC.bagCls(bag); bx.textContent = bag ? '🛍️ Kantong: ' + bag.toUpperCase() : '';
+  }
+  function ptPick(id) { clearFail(); ptId = id; ptApply(); if (orderMode === 'partner') setMode('partner'); }
+  ['slPtBags', 'slPtKg', 'slPtTempo'].forEach(function (id) { $(id).oninput = function () { recalc(); }; });
 
   function renderPartnerCard() {
-    var box = $('slPtCard'); box.textContent = '';
-    if (!partnerCust) { box.appendChild(mk('div', 'miss', 'Data partner belum termuat. Muat ulang halaman.')); return; }
-    var left = mk('div');
-    left.appendChild(mk('div', 'pn', partnerCust.full_name));
-    var wa = digits(partnerCust.whatsapp);
-    if (wa) {
-      var a = waLabel(mk('button', 'wacopy'), partnerCust.whatsapp); a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor';
-      a.onclick = function () { DC.copyText(wa, 'Nomor Ter-copy'); };
-      var w = mk('div'); w.appendChild(a); left.appendChild(w);
-    } else { var mw = mk('div', 'miss'); mw.appendChild(waIco()); mw.appendChild(document.createTextNode('Nomor WhatsApp belum diisi')); left.appendChild(mw); }
-    left.appendChild(mk('div', partnerCust.address ? 'muted' : 'miss', '📍 ' + (partnerCust.address || 'Alamat belum diisi')));
-    var acts = mk('div', 'acts'); acts.style.marginTop = '0';
-    acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', partnerCust, true, true); }));
-    box.appendChild(left); box.appendChild(acts);
+    var box = $('slPtCard'); box.textContent = ''; var c = curPt(), left = mk('div'); left.style.cssText = 'flex:1;min-width:0';
+    if (partners.length) {
+      var l = mk('label', '', 'Pilih partner'); l.htmlFor = 'slPtProp'; l.style.marginTop = '0'; left.appendChild(l);
+      var s = document.createElement('select'); s.id = 'slPtProp'; s.appendChild(new Option('Pilih partner...', ''));
+      partners.forEach(function (x) { s.appendChild(new Option(x.name, x.partner_id)); }); s.value = ptId; s.onchange = function () { ptPick(s.value); }; left.appendChild(s);
+    } else left.appendChild(mk('div', 'miss', 'Belum ada partner.' + (ptEdit ? ' Tekan "+ Partner baru" untuk mengisi.' : ' Minta Owner menambahkannya di menu Partner.')));
+    if (c) {
+      if (c.pic) left.appendChild(mk('div', 'muted', 'Kontak: ' + c.pic));
+      var wa = digits(c.whatsapp);
+      if (wa) { var a = waLabel(mk('button', 'wacopy'), c.whatsapp); a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor'; a.onclick = function () { DC.copyText(wa, 'Nomor Ter-copy'); }; var w = mk('div'); w.appendChild(a); left.appendChild(w); }
+      if (c.address) left.appendChild(mk('div', 'muted', '📍 ' + c.address));
+      if (c.notes) left.appendChild(mk('div', 'muted', '📝 ' + c.notes));
+    }
+    if (ptEdit && DC.openPartner) {
+      var done = function (p, all) { partners = all.filter(function (x) { return x.is_active; }); ptPick(p.is_active ? p.partner_id : ''); };
+      var acts = mk('div', 'acts'); acts.style.marginTop = '8px';
+      acts.appendChild(smallBtn('+ Partner baru', function () { DC.openPartner('baru', done); }));
+      if (c) acts.appendChild(smallBtn('Ubah data partner', function () { DC.openPartner(c, done); }));
+      left.appendChild(acts);
+    }
+    box.appendChild(left);
   }
 
   function waIco() { var s = document.createElement('span'); s.className = 'waic'; s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25d366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.9 7.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2-1c-.3-.1-.5-.1-.7.1l-.9 1.2c-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2z"/></svg>'; return s; }
@@ -714,8 +742,7 @@ dcModule('SalesView', function () {
       acts.appendChild(smallBtn('Ganti', function () { chosen = null; renderChosen(); }));
       box.appendChild(left); box.appendChild(acts);
       // lokasi pickup bawaan = alamat pelanggan (boleh diganti untuk turis yang menginap di tempat lain)
-      var cur = $('slNoLoc').value.trim();
-      if (!cur || cur === lastLocAuto) { $('slNoLoc').value = chosen.address || ''; lastLocAuto = chosen.address || ''; }
+      if (orderMode === 'customer') locAuto(chosen.address || '', lastMapAuto);
     }
     box.classList.toggle('hidden', !chosen);
     $('slNoFind').classList.toggle('hidden', !!chosen);
@@ -810,12 +837,24 @@ dcModule('SalesView', function () {
     return fee;
   }
 
+  var ptKgOk = false;
+  function oneKg() { var f = rows.filter(function (r) { return r.sel.value; }); return f.length === 1 && unitOf(pkgById(f[0].sel.value).service_id) === 'kg'; }
+  function ptNotes(c, kg) {
+    var fix = ptMode === 'fix', bags = parseInt(digits($('slPtBags').value) || '0', 10), bk = c ? Number(c.bag_kg) : 0, pr = c ? Number(c.price_kg) : 0, t = '';
+    $('slPtPrice').textContent = !c ? 'Pilih partner dulu.' : !fix ? 'Pilih paketnya di bagian Layanan & item.' : pr > 0 ? rp(pr) + ' per kg' + (Number(c.min_kg) ? ', minimum ' + DC.kgTxt(c.min_kg) + ' kg' : '') : 'Harga per kg partner ini belum diisi.' + (ptEdit ? ' Tekan "Ubah data partner".' : ' Minta Owner mengisinya.');
+    if (c && bags && bk && !kg) { var est = bags * bk; t = 'Perkiraan ' + bags + ' kantong x ' + DC.kgTxt(bk) + ' kg = ' + DC.kgTxt(est) + ' kg' + (fix && pr ? ', sekitar ' + rp(DC.lineAmt(pr, billed(est, Number(c.min_kg), true))) : '') + '. Tagihan tetap dari timbangan.'; }
+    $('slPtInfo').textContent = t;
+    var td = $('slPtTempo').value.trim();
+    if (!/^\d{1,3}$/.test(td)) $('slPtDue').textContent = td ? 'Tempo diisi angka saja.' : 'Bayar langsung: harus lunas sebelum bisa ditandai Selesai.';
+    else { var d = new Date(Date.now() + (window.DC_TZO || 480) * 60000 + Number(td) * 864e5).toISOString(); $('slPtDue').textContent = 'Jatuh tempo ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + '. Pesanan boleh Selesai dulu, tagihannya tercatat di Keuangan > Partner.'; }
+  }
   function recalc() {
     var sub = 0, fee = 0, kgAny = false;
-    if (orderMode === 'partner') {
-      var pp0 = partnerPkg(), bags = parseInt(digits($('slPtBags').value) || '0', 10);
-      sub = pp0 ? Math.round(Number(digits($('slPtPrice').value) || 0) * pp0.min_qty) : 0;
-      $('slPtInfo').textContent = bags ? bags + ' kantong. Berat ditimbang di outlet (total kg, ditagih persis sesuai timbangan). Tanpa estimasi selesai otomatis; atur estimasi antar manual di detail pesanan.' : 'Isi jumlah kantong.';
+    var pm = orderMode === 'partner', cpt = pm ? curPt() : null, kgv = 0;
+    if (pm) { ptKgOk = $('slNoFul').value === 'dropoff' && (ptMode === 'fix' || oneKg()); $('slPtKgW').classList.toggle('hidden', !ptKgOk); kgv = ptKgOk ? parseQty($('slPtKg').value) : 0; ptNotes(cpt, kgv); }
+    if (pm && ptMode === 'fix') {
+      autoDelivery(); updateKm(); kgAny = !kgv;
+      if (cpt && kgv) sub = DC.lineAmt(Number(cpt.price_kg), billed(kgv, Number(cpt.min_kg), true));
     } else {
       autoDelivery();
       fee = updateKm();
@@ -825,6 +864,7 @@ dcModule('SalesView', function () {
         var u = unitOf(p.service_id);
         if (u === 'kg') {
           var pr0 = Number(digits(r.price.value) || 0), l0 = Math.round(pr0 * p.min_qty);
+          if (kgv) { sub += DC.lineAmt(pr0, billed(kgv, p.min_qty, true)); r.info.textContent = rp(pr0) + '/kg, minimum ' + DC.kgTxt(p.min_qty) + ' kg · ' + dur(p.duration_minutes); return; }
           sub += l0; kgAny = true;
           r.info.textContent = 'Harga paket ' + rp(pr0) + '/kg, minimum ' + p.min_qty + ' kg. Total muncul setelah ditimbang · ' + dur(p.duration_minutes);
           return;
@@ -836,7 +876,6 @@ dcModule('SalesView', function () {
       });
     }
     var disc = 0, extra = Number(digits($('slNoExtra').value) || 0);
-    if (orderMode === 'partner') kgAny = true;
     $('slNoSub').textContent = kgAny ? 'Belum ditimbang' : rp(sub);
     $('slNoFeeRow').classList.toggle('hidden', !(kmApplies() && Number($('slNoKm').value) > 0));
     $('slNoFeeL').textContent = 'Biaya antar' + (Number($('slNoKm').value) > 0 ? ' (sampai ' + Number($('slNoKm').value) + ' km)' : '');
@@ -855,20 +894,40 @@ dcModule('SalesView', function () {
     return false;
   }
   function clearFail() { $('slNoMsg').textContent = ''; $('slNoMsg').classList.remove('errbox'); [].forEach.call(document.querySelectorAll('#v-ordnew .bad'), function (x) { x.classList.remove('bad'); }); }
+  // Kumpulkan item dari form; null bila ada yang belum benar (pesannya sudah ditampilkan).
+  function takeItems() {
+    var items = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.sel.value) { if (r.qty.value.trim()) { fail('Item ke-' + (i + 1) + ': paket belum dipilih (jumlah sudah terisi).', r.sel); return null; } if (rows.length === 1) { fail('Belum ada item. Pilih paket di bagian Item.', r.sel); return null; } continue; }
+      var isKg = unitOf(pkgById(r.sel.value).service_id) === 'kg';
+      if (!isKg && !parseQty(r.qty.value)) { var pn = pkgById(r.sel.value); fail('Item ke-' + (i + 1) + ' (' + pn.name + '): jumlah ' + unitOf(pn.service_id) + ' belum diisi. Isi angka lebih dari 0, misalnya 1.', r.qty); return null; }
+      var ps = digits(r.price.value);
+      items.push({ package_id: r.sel.value, quantity: isKg ? undefined : parseQty(r.qty.value) });
+    }
+    if (!items.length) { fail('Belum ada item. Pilih paket di bagian Item.'); return null; }
+    return items;
+  }
   $('btnSlNoSave').onclick = async function () {
     var b = this; clearFail();
     if (orderMode !== 'partner' && !chosen) { fail('Pelanggan belum dipilih. Pilih atau tambah pelanggan di bagian atas form.', $('slNoSearch')); return; }
     var extra = Number(digits($('slNoExtra').value) || 0), payload;
     if (orderMode === 'partner') {
-      var pp = partnerPkg();
-      if (!pp) { fail('Paket partner belum tersedia. Muat ulang halaman atau hubungi Owner.'); return; }
-      var prop = $('slPtProp').value, cfg = partnerCfg.props[prop] || {}, room = $('slPtRoom').value.trim();
-      var bags = parseInt(digits($('slPtBags').value) || '0', 10);
-      if (!(bags >= 1 && bags <= 200)) { fail('Jumlah kantong belum benar. Isi angka 1 sampai 200.', $('slPtBags')); return; }
+      var cp = curPt(), pf = $('slNoFul').value, fx = ptMode === 'fix', ptp = $('slPtTempo').value.trim(), its = [];
+      if (!cp) { fail(partners.length ? 'Partner belum dipilih.' : 'Belum ada partner. Owner perlu menambahkannya dulu.', $('slPtProp') || $('slPtCard')); return; }
+      if (fx && !(Number(cp.price_kg) > 0)) { fail('Harga per kg untuk ' + cp.name + ' belum diisi.', $('slPtPrice')); return; }
+      if (ptp && !/^\d{1,3}$/.test(ptp)) { fail('Tempo diisi angka hari saja, atau kosong untuk bayar langsung.', $('slPtTempo')); return; }
+      if (ptKgOk && $('slPtKg').value.trim() && !parseQty($('slPtKg').value)) { fail('Berat timbangan belum benar. Contoh: 12,5.', $('slPtKg')); return; }
+      if (!fx) { its = takeItems(); if (!its) return; }
+      if (pf === 'pickup_delivery') {
+        if (!$('slNoLoc').value.trim()) { fail('Lokasi pickup belum diisi. Tulis alamat atau nama hotel.', $('slNoLoc')); return; }
+        if (!dtPick.get()) { fail('Tanggal jadwal pickup belum diisi. Kalau barang sudah di outlet, pilih Drop-off.'); return; }
+      }
       payload = {
-        partner: { property: prop, room: room, bags: bags },
-        items: [{ package_id: pp.package_id }],
-        location: $('slPtLoc').value.trim(), extra_fee: extra, notes: $('slNoNotes').value
+        partner: { partner_id: cp.partner_id, price_mode: ptMode, room: $('slPtRoom').value.trim(), bags: digits($('slPtBags').value), kg: ptKgOk && parseQty($('slPtKg').value) ? String(parseQty($('slPtKg').value)) : '', tempo_days: ptp, pay_note: $('slPtPayN').value.trim() },
+        fulfillment: pf, items: its, extra_fee: extra, notes: $('slNoNotes').value,
+        location: pf === 'pickup_delivery' ? $('slNoLoc').value.trim() : '', map_link: pf === 'pickup_delivery' ? $('slNoMap').value.trim() : '', deliv_location: pf === 'pickup_delivery' ? $('slNoDlv').value.trim() : '',
+        pickup_scheduled: pf === 'pickup_delivery' ? toWita(dtPick.get()) : '', delivery_scheduled: pf === 'pickup_delivery' && dtDel.get() ? toWita(dtDel.get()) : ''
       };
     } else {
       var ful = $('slNoFul').value;
@@ -879,16 +938,7 @@ dcModule('SalesView', function () {
       if (!$('slNoBrW').classList.contains('hidden') && !$('slNoBr').value) { fail('Brand belum dipilih. Lihat order ini masuk lewat WhatsApp brand yang mana.', $('slNoBr')); return; }
       if ($('slNoDk').value && !dtDk.get()) { fail('Tanggal batas waktu tamu belum diisi.', $('slNoDk')); return; }
       if (!$('slNoSrc').value) { fail('Asal pelanggan belum dipilih.', $('slNoSrc')); return; }
-      var items = [];
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        if (!r.sel.value) { if (r.qty.value.trim()) { fail('Item ke-' + (i + 1) + ': paket belum dipilih (jumlah sudah terisi).', r.sel); return; } if (rows.length === 1) { fail('Belum ada item. Pilih paket di bagian Item.', r.sel); return; } continue; }
-        var isKg = unitOf(pkgById(r.sel.value).service_id) === 'kg';
-        if (!isKg && !parseQty(r.qty.value)) { var pn = pkgById(r.sel.value); fail('Item ke-' + (i + 1) + ' (' + pn.name + '): jumlah ' + unitOf(pn.service_id) + ' belum diisi. Isi angka lebih dari 0, misalnya 1.', r.qty); return; }
-        var ps = digits(r.price.value);
-        items.push({ package_id: r.sel.value, quantity: isKg ? undefined : parseQty(r.qty.value) });
-      }
-      if (!items.length) { fail('Belum ada item. Pilih paket di bagian Item.'); return; }
+      var items = takeItems(); if (!items) return;
       if (ful === 'pickup_delivery' && kmApplies() && !$('slNoKm').value) { fail('Jarak antar-jemput belum dipilih (di bawah item Shoe Cleaning).', $('slNoKm')); return; }
       var pickup = ful === 'pickup_delivery' ? toWita(dtPick.get()) : '', delivery = ful === 'pickup_delivery' && dtDel.get() ? toWita(dtDel.get()) : '';
       payload = {

@@ -1,0 +1,104 @@
+<style>
+#dcPtOv{position:fixed;inset:0;background:#f4f8fb;z-index:98;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcPtOv.on{display:block}
+#dcPt{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+#dcPt .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f4f8fb;padding:8px 0;z-index:3}
+#dcPt .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
+#dcPt button{width:auto;margin:0;box-shadow:none;font-family:inherit;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#e0e9ef;color:#28516a}
+#dcPt button.sv{background:#3eaae9;color:#fff;font-weight:800;padding:11px 18px}
+#dcPt .card{background:#fff;border:1.5px solid #e1ecf3;border-radius:16px;padding:14px;margin-top:10px}
+#dcPt .card.off{opacity:.6}
+#dcPt h3{margin:0 0 4px;font-size:16px;color:#28516a}
+#dcPt .sec{font-weight:800;color:#28516a;margin:18px 0 0;padding-top:12px;border-top:1px dashed #d8e4ec}
+#dcPt .mut{font-size:13px;color:#5f7886;line-height:1.5;margin:4px 0}
+#dcPt label{display:block;font-weight:700;font-size:13.5px;margin-top:12px;color:#28516a}
+#dcPt input,#dcPt select,#dcPt textarea{padding:11px;border:1.5px solid #d8e4ec;border-radius:10px;font-size:16px;width:100%;box-sizing:border-box;font-family:inherit;margin-top:6px;background:#fff;min-width:0}
+#dcPt .two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#dcPt .ft{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#dcPt .msg{font-size:13.5px;min-height:18px;margin-top:8px}#dcPt .msg.er{color:#a52a24}#dcPt .msg.ok{color:#17683f}
+</style>
+<script>
+// Data partner/rekanan: harga tetap per kg atau paket biasa, minimum kg, kantong, tempo, dan cara bayar. Diisi Owner/Developer.
+dcModule('PartnerView', function () {
+  var DC = window.DC = window.DC || {};
+  var ov = mk('div'); ov.id = 'dcPtOv'; var root = mk('div'); root.id = 'dcPt'; ov.appendChild(root); document.body.appendChild(ov);
+  var L = [], onDone = null, msg = '', direct = false;
+  function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function dg(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+  function kgT(n) { return String(Number(n || 0)).replace('.', ','); }
+  DC.ptEditOk = function () { return !!DC.realRole && ['owner', 'developer'].indexOf(DC.realRole()) >= 0; };
+  DC.ptTempo = function (t) { return t == null || t === '' ? 'Bayar langsung' : Number(t) === 0 ? 'Hari yang sama' : t + ' hari'; };
+  function close() { ov.classList.remove('on'); }
+  function head(t, back) { root.textContent = ''; var h = mk('div', 'hd'); h.appendChild(mk('h2', '', t)); var b = mk('button', '', '‹ Kembali'); b.type = 'button'; b.onclick = back; h.appendChild(b); root.appendChild(h); ov.scrollTop = 0; }
+
+  function list() {
+    head('🏢 Partner', close);
+    root.appendChild(mk('div', 'mut', 'Rekanan tetap (hotel, vila, dan lainnya). Datanya otomatis mengisi form Pesanan Baru > Partner. Uangnya dilaporkan terpisah di Keuangan > Partner.'));
+    var ad = mk('button', 'sv', '+ Partner baru'); ad.type = 'button'; ad.id = 'ptAdd'; ad.onclick = function () { form(null); }; root.appendChild(ad);
+    if (msg) root.appendChild(mk('div', 'msg ok', msg)); msg = '';
+    if (!L.length) { var e = mk('div', 'card'); e.appendChild(mk('div', 'mut', 'Belum ada partner. Tekan "+ Partner baru" untuk mengisi yang pertama.')); root.appendChild(e); }
+    L.forEach(function (p) {
+      var c = mk('div', 'card' + (p.is_active ? '' : ' off')); c.appendChild(mk('h3', '', p.name + (p.is_active ? '' : ' (nonaktif)')));
+      c.appendChild(mk('div', 'mut', p.price_mode === 'fix' ? 'Harga tetap ' + rp(p.price_kg) + '/kg' + (Number(p.min_kg) ? ', minimum ' + kgT(p.min_kg) + ' kg' : ', tanpa minimum') : 'Memakai paket biasa'));
+      c.appendChild(mk('div', 'mut', 'Tempo: ' + DC.ptTempo(p.tempo_days) + (p.pay_note ? ' · ' + p.pay_note : '')));
+      if (p.pic || p.whatsapp) c.appendChild(mk('div', 'mut', [p.pic, p.whatsapp ? '+' + p.whatsapp : ''].filter(Boolean).join(' · ')));
+      if (p.address) c.appendChild(mk('div', 'mut', '📍 ' + p.address));
+      var b = mk('button', '', 'Ubah'); b.type = 'button'; b.style.marginTop = '8px'; b.onclick = function () { form(p); }; c.appendChild(b); root.appendChild(c);
+    });
+  }
+
+  function form(p) {
+    var n = !p; p = p || { name: '', pic: '', whatsapp: '', address: '', map_link: '', price_mode: 'fix', price_kg: '', min_kg: '', dur_hours: 24, bag_kg: '', bag_color: '', tempo_days: null, pay_note: '', notes: '', is_active: true };
+    head(n ? 'Partner baru' : 'Ubah partner', direct ? close : list);
+    var c = mk('div', 'card'), F = {}; root.appendChild(c);
+    function sec(t) { c.appendChild(mk('div', 'sec', t)); }
+    function hint(t) { c.appendChild(mk('div', 'mut', t)); }
+    function fld(host, k, t, ph, o) {
+      o = o || {}; var w = mk('div'), l = mk('label', '', t), i = document.createElement('input'); i.id = 'pt_' + k; l.htmlFor = i.id; i.type = 'text'; i.placeholder = ph || ''; i.maxLength = o.max || 80;
+      if (o.mode) i.setAttribute('inputmode', o.mode); var v = p[k]; i.value = v == null || (o.zero && !Number(v)) ? '' : o.num ? kgT(v) : String(v);
+      if (o.rp) { i.value = Number(v) ? Number(v).toLocaleString('id-ID') : ''; i.oninput = function () { var d = dg(i.value).slice(0, 9); i.value = d ? Number(d).toLocaleString('id-ID') : ''; }; }
+      w.appendChild(l); w.appendChild(i); host.appendChild(w); F[k] = i; return w;
+    }
+    function two() { var t = mk('div', 'two2'); c.appendChild(t); return t; }
+    fld(c, 'name', 'Nama partner (wajib)', 'mis. nama hotel atau vila');
+    var a = two(); fld(a, 'pic', 'Nama kontak', 'mis. Ibu Ayu'); fld(a, 'whatsapp', 'WhatsApp', '08…', { mode: 'tel', max: 20 });
+    fld(c, 'address', 'Alamat', 'Alamat penjemputan', { max: 300 }); fld(c, 'map_link', 'Link Google Maps', 'https://…', { max: 300, mode: 'url' });
+    sec('Harga');
+    var ml = mk('label', '', 'Jenis harga'), ms = document.createElement('select'); ms.id = 'pt_price_mode'; ml.htmlFor = ms.id;
+    [['fix', 'Harga tetap per kg'], ['paket', 'Paket biasa (6 jam, 24 jam, …)']].forEach(function (x) { ms.appendChild(new Option(x[1], x[0])); }); ms.value = p.price_mode; c.appendChild(ml); c.appendChild(ms);
+    var b = two(), w1 = fld(b, 'price_kg', 'Harga per kg (Rp)', 'mis. 20.000', { mode: 'numeric', rp: 1, max: 12 }), w2 = fld(b, 'min_kg', 'Minimum kg', 'kosong = tanpa minimum', { mode: 'decimal', num: 1, zero: 1, max: 7 });
+    var w3 = fld(c, 'dur_hours', 'Lama pengerjaan (jam)', '24', { mode: 'decimal', num: 1, max: 5 });
+    ms.onchange = function () { [b, w3].forEach(function (w) { w.style.display = ms.value === 'fix' ? '' : 'none'; }); }; ms.onchange();
+    hint('Jenis harga ini hanya pilihan awal. Di tiap pesanan masih bisa diganti.');
+    sec('Kantong');
+    var d = two(); fld(d, 'bag_kg', 'Perkiraan kg per kantong', 'boleh kosong', { mode: 'decimal', num: 1, zero: 1, max: 6 }); fld(d, 'bag_color', 'Warna / tanda kantong', 'mis. Hitam', { max: 30 });
+    hint('Perkiraan kg hanya untuk gambaran total di form. Tagihan tetap dari timbangan.');
+    sec('Pembayaran');
+    fld(c, 'tempo_days', 'Tempo (hari)', 'kosong = bayar langsung', { mode: 'numeric', max: 3 }); fld(c, 'pay_note', 'Cara bayar', 'mis. transfer tiap tgl 5', { max: 120 });
+    hint('Tempo diisi: pesanan boleh Selesai walau belum lunas, dan masuk daftar tagihan. Tempo kosong: harus lunas dulu seperti pesanan biasa.');
+    fld(c, 'notes', 'Catatan', 'boleh kosong', { max: 300 });
+    var as = null; if (!n) { var al = mk('label', '', 'Status'); as = document.createElement('select'); as.id = 'pt_active'; al.htmlFor = as.id; as.appendChild(new Option('Aktif', 'true')); as.appendChild(new Option('Nonaktif (tidak muncul di pesanan baru)', 'false')); as.value = String(p.is_active); c.appendChild(al); c.appendChild(as); }
+    var m = mk('div', 'msg'), ft = mk('div', 'ft'), sv = mk('button', 'sv', 'Simpan partner'), cn = mk('button', '', 'Batal'); sv.type = cn.type = 'button'; sv.id = 'ptSave'; cn.onclick = direct ? close : list;
+    sv.onclick = async function () {
+      var q = { partner_id: p.partner_id || '', price_mode: ms.value, is_active: as ? as.value : 'true' };
+      Object.keys(F).forEach(function (k) { q[k] = F[k].value.trim(); }); q.price_kg = dg(q.price_kg);
+      m.className = 'msg'; m.textContent = ''; busy(sv, true, 'Menyimpan...'); var r = await call('partners.save', q); busy(sv, false, 'Simpan partner');
+      if (!r.ok) { if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; } m.className = 'msg er'; m.textContent = r.error.message; return; }
+      L = r.data.partners; if (DC.dropFormCache) DC.dropFormCache();
+      if (onDone) { var f = onDone; onDone = null; close(); f(r.data.partner, L); return; }
+      msg = '✓ ' + r.data.partner.name + ' tersimpan.'; list();
+    };
+    ft.appendChild(sv); ft.appendChild(cn); c.appendChild(m); c.appendChild(ft);
+  }
+
+  // openPartner(): daftar. openPartner(data | 'baru', selesai): langsung ke formulir, dipakai dari form pesanan.
+  DC.openPartner = async function (p, done) {
+    direct = !!p; onDone = done || null; msg = '';
+    if (p) { ov.classList.add('on'); form(p === 'baru' ? null : p); return; }
+    root.textContent = ''; root.appendChild(mk('p', '', 'Memuat…')); ov.classList.add('on');
+    var r = await call('partners.list', {}, { quiet: true });
+    if (!r.ok) { if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; } head('🏢 Partner', close); root.appendChild(mk('div', 'msg er', (r.error && r.error.message) || 'Gagal memuat.')); return; }
+    L = r.data.partners; list();
+  };
+});
+</script>
