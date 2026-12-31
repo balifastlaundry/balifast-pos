@@ -105,23 +105,103 @@ dcModule('ExportView', function () {
     return x + '</worksheet>';
   }
 
-  var STYLES = XMLH + '<styleSheet xmlns="' + NS + '">' +
-    '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/></numFmts>' +
-    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
-    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FF393063"/><bgColor indexed="64"/></patternFill></fill></fills>' +
-    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  function STYLES() { return XMLH + '<styleSheet xmlns="' + NS + '">' +
+    '<numFmts count="' + (1 + X.nf.length) + '"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/>' + X.nf.map(function (f, k) { return '<numFmt numFmtId="' + (165 + k) + '" formatCode="' + esc(f) + '"/>'; }).join('') + '</numFmts>' +
+    '<fonts count="' + (2 + X.font.length) + '"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' + X.font.join('') + '</fonts>' +
+    '<fills count="' + (3 + X.fill.length) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF1F3A7A"/><bgColor indexed="64"/></patternFill></fill>' + X.fill.join('') + '</fills>' +
+    '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDFE8F5"/></bottom><diagonal/></border><border><left/><right/><top style="medium"><color rgb="FF1F3A7A"/></top><bottom/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="5">' +
+    '<cellXfs count="' + (5 + X.xf.length) + '">' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
     '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
     '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
     '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-    '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' + X.xf.join('') +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'; }
+
+  // ---------- Lembar rapi: judul, tabel berwarna, total, siap cetak ----------
+  // { name, title, sub: [teks], blocks: [ { h, kv: [[label, nilai, jenis, tebal]] } | { h, cols: [[nama, jenis, total?]], rows, freeze } ] }
+  // jenis: text | int | rp | kg | d (tanggal) | dt (tanggal + jam) | x (rasio) | st (status berwarna)
+  var X = { nf: [], font: [], fill: [], xf: [], map: {} };
+  function put(a, v, base) { var i = a.indexOf(v); if (i < 0) { a.push(v); i = a.length - 1; } return base + i; }
+  var FMT = { rp: '"Rp" #,##0;[Red]\\-"Rp" #,##0;"-"', int: '#,##0;\\-#,##0;"-"', kg: '#,##0.0##;\\-#,##0.0##;"-"', d: '[$-421]dd mmm yyyy', dt: '[$-421]dd mmm yyyy hh:mm', x: '0.0"x"', text: '@' };
+  function sty(o) {
+    var k = JSON.stringify(o); if (X.map[k]) return X.map[k];
+    var nf = o.t ? put(X.nf, FMT[o.t] || '@', 165) : 0;
+    var ft = put(X.font, '<font>' + (o.b ? '<b/>' : '') + (o.i ? '<i/>' : '') + '<sz val="' + (o.sz || 11) + '"/><color rgb="FF' + (o.c || '1B2540') + '"/><name val="Calibri"/></font>', 2);
+    var fl = o.f ? put(X.fill, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.f + '"/><bgColor indexed="64"/></patternFill></fill>', 3) : 0;
+    X.xf.push('<xf numFmtId="' + nf + '" fontId="' + ft + '" fillId="' + fl + '" borderId="' + (o.bd || 0) + '" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="' + (o.va || 'top') + '" horizontal="' + (o.a || 'left') + '"' + (o.nd ? '' : ' indent="1"') + (o.w ? ' wrapText="1"' : '') + '/></xf>');
+    return (X.map[k] = 4 + X.xf.length);
+  }
+  var NUMT = { rp: 1, int: 1, kg: 1, x: 1 }, STC = { 'Lunas': ['0F6B3C', 'DDF3E6'], 'Selesai': ['0F6B3C', 'DDF3E6'], 'Dibatalkan': ['A52A24', 'FBE3E0'] };
+  function stColor(v) { if (Array.isArray(STC[v])) return STC[v]; return /belum|menunggu|lewat/i.test(v) ? ['8A4B08', 'FFF1C9'] : null; }
+  function daySer(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 + 25569 : null; }
+  function shown(v, t) { if (v === null || v === undefined || v === '') return ''; if (t === 'rp') return 'Rp ' + Math.round(Number(v)).toLocaleString('id-ID'); if (t === 'd') return '00 Mmm 0000'; if (t === 'dt') return '00 Mmm 0000 00:00'; return String(v).split('\n').reduce(function (a, l) { return l.length > a.length ? l : a; }, ''); }
+  function richCell(ref, v, t, o) {
+    var st = Object.assign({}, o, { t: t === 'st' ? 'text' : t }), n = null;
+    if (NUMT[t]) st.a = 'right';
+    if (v === null || v === undefined || v === '') return '<c r="' + ref + '" s="' + sty(st) + '"/>';
+    if (t === 'st') { var sc = stColor(String(v)); if (sc) { st.c = sc[0]; st.f = sc[1]; st.b = 1; } }
+    if (NUMT[t] && !isNaN(Number(v))) n = Number(v); else if (t === 'dt') n = serial(v); else if (t === 'd') n = daySer(v);
+    if (n !== null) return '<c r="' + ref + '" s="' + sty(st) + '"><v>' + n + '</v></c>';
+    if (NUMT[t]) { st.t = 'text'; st.i = 1; st.c = '8A4B08'; }
+    return textCell(ref, v, sty(st));
+  }
+  var CAP = 42;
+  function richXml(sh) {
+    var W = [], out = [], rn = 0, merges = [], flt = '', fz = 0, fzc = 0, hdRow = 0;
+    function need(i, len) { len = Math.min(CAP, Math.max(9, len + 4)); if (!(W[i] >= len)) W[i] = len; }
+    function row(cells, ht) { rn++; out.push('<row r="' + rn + '"' + (ht ? ' ht="' + ht + '" customHeight="1"' : '') + '>' + cells.join('') + '</row>'); }
+    var span = 1; sh.blocks.forEach(function (b) { span = Math.max(span, b.kv ? 2 : b.cols.length); });
+    sh.blocks.forEach(function (b) {
+      if (b.kv) b.kv.forEach(function (k) { need(0, String(k[0]).length); need(1, shown(k[1], k[2] || 'text').length); });
+      else b.cols.forEach(function (c, i) { need(i, String(c[0]).length + 2); b.rows.forEach(function (r) { need(i, shown(r[i], c[1]).length); }); if (c[2]) need(i, shown(b.rows.reduce(function (a, r) { return a + Number(r[i] || 0); }, 0), c[1]).length + 1); });
+    });
+    row([textCell('A1', sh.title || sh.name, sty({ b: 1, sz: 16, c: '1F3A7A', va: 'center', nd: 1 }))], 26);
+    (sh.sub || []).forEach(function (t) { row([textCell('A' + (rn + 1), t, sty({ c: '5B6B86', nd: 1 }))]); });
+    sh.blocks.forEach(function (b) {
+      row([]);
+      if (b.h) row([textCell('A' + (rn + 1), b.h, sty({ b: 1, sz: 13, c: '1F3A7A', va: 'center', nd: 1 }))], 22);
+      if (b.kv) { b.kv.forEach(function (k) { var o = { bd: 1, b: k[3] ? 1 : 0, f: k[3] ? 'E6EFFD' : 0, w: 1 }, r = rn + 1; row([richCell('A' + r, k[0], 'text', o), richCell('B' + r, k[1], k[2] || 'text', Object.assign({}, o, { a: 'right' }))]); }); return; }
+      var h = rn + 1; row(b.cols.map(function (c, i) { return textCell(colName(i) + h, c[0], sty({ b: 1, c: 'FFFFFF', f: '1F3A7A', w: 1, va: 'center', a: NUMT[c[1]] ? 'right' : 'left' })); }), b.cols.some(function (c, i) { return String(c[0]).length + 2 > W[i]; }) ? 34 : 24);
+      b.rows.forEach(function (r, k) {
+        var q = rn + 1, lines = 1, f = k % 2 ? 'F5F9FF' : 0;
+        b.cols.forEach(function (c, i) { var t = c[1] === 'text' || c[1] === 'st' ? String(r[i] == null ? '' : r[i]) : ''; lines = Math.max(lines, t.split('\n').reduce(function (a, l) { return a + Math.max(1, Math.ceil(l.length / (W[i] - 3))); }, 0)); });
+        row(b.cols.map(function (c, i) { return richCell(colName(i) + q, r[i], c[1], { bd: 1, w: 1, f: f }); }), Math.min(200, 16 * lines + 3));
+      });
+      var last = rn;
+      if (b.freeze) { fz = h; fzc = b.freeze; hdRow = h; if (b.rows.length > 1) flt = 'A' + h + ':' + colName(b.cols.length - 1) + last; }
+      if (b.rows.length > 1 && b.cols.some(function (c) { return c[2]; })) {
+        var z = rn + 1; row(b.cols.map(function (c, i) {
+          var o = { b: 1, f: 'E6EFFD', bd: 2, c: '1F3A7A', va: 'center' };
+          if (!c[2]) return i ? '<c r="' + colName(i) + z + '" s="' + sty(o) + '"/>' : textCell('A' + z, 'TOTAL', sty(o));
+          var sm = b.rows.reduce(function (a, r) { return a + (isNaN(Number(r[i])) ? 0 : Number(r[i] || 0)); }, 0), cn = colName(i);
+          return '<c r="' + cn + z + '" s="' + sty(Object.assign({}, o, { t: c[1], a: 'right' })) + '"><f>SUBTOTAL(109,' + cn + (h + 1) + ':' + cn + last + ')</f><v>' + Math.round(sm * 1000) / 1000 + '</v></c>';
+        }), 22);
+      }
+      if (!b.rows.length) row([textCell('A' + (rn + 1), 'Tidak ada data.', sty({ i: 1, c: '5B6B86' }))]);
+    });
+    var x = XMLH + '<worksheet xmlns="' + NS + '"><sheetPr><tabColor rgb="FF' + (sh.tab || '5B86D6') + '"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"' + (sh.first ? ' tabSelected="1"' : '') + '>';
+    if (fz) x += '<pane xSplit="' + fzc + '" ySplit="' + fz + '" topLeftCell="' + colName(fzc) + (fz + 1) + '" activePane="bottomRight" state="frozen"/>';
+    x += '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>';
+    for (var i = 0; i < span; i++) x += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (W[i] || 12) + '" customWidth="1"/>';
+    x += '</cols><sheetData>' + out.join('') + '</sheetData>' + (flt ? '<autoFilter ref="' + flt + '"/>' : '');
+    sh._hd = hdRow; sh._flt = flt && flt.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
+    return x + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="' + (span > 5 ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L' + esc(esc(sh.name)) + '&amp;RHalaman &amp;P dari &amp;N</oddFooter></headerFooter></worksheet>';
+  }
+  // Buang kolom yang seluruh isinya kosong, supaya tabel tidak melebar percuma.
+  DC.xlTrim = function (b, keep) {
+    var ok = b.cols.map(function (c, i) { return i < (keep || 1) || b.rows.some(function (r) { var v = r[i]; return !(v === null || v === undefined || v === '' || v === 0 || v === '0'); }); });
+    return Object.assign({}, b, { cols: b.cols.filter(function (c, i) { return ok[i]; }), rows: b.rows.map(function (r) { return r.filter(function (c, i) { return ok[i]; }); }) });
+  };
+  DC.xlDay = function (v) { return new Date(Date.parse(v + 'T00:00:00Z')).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+  DC.xlPer = function (a, b) { return 'Periode: ' + DC.xlDay(a) + (a !== b ? ' sampai ' + DC.xlDay(b) : ''); };
+  DC.xlMade = function () { return 'Dibuat ' + new Date(Date.now() + (window.DC_TZO || 480) * 60000).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' ' + (window.DC_TZL || 'WITA'); };
 
   // sheets: [{ name, header, widths, rows: [[sel...]] }] ; sel = teks | angka | { v, s: 'money'|'dt' }
   DC.buildXlsx = function (sheets) {
+    X.nf = []; X.font = []; X.fill = []; X.xf = []; X.map = {};
     var enc = new TextEncoder(), files = [];
     var n = sheets.length;
     var ct = XMLH + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -136,10 +216,12 @@ dcModule('ExportView', function () {
       ct += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
       wb += '<sheet name="' + esc(sh.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
       rels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
-      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sheetXml(sh)) });
+      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sh.blocks ? richXml(sh) : sheetXml(sh)) });
     });
     ct += '</Types>';
-    wb += '</sheets></workbook>';
+    // baris judul tabel ikut tercetak di tiap halaman
+    var dn = ''; sheets.forEach(function (sh, i) { var q = "'" + String(sh.name).replace(/'/g, "''") + "'"; if (sh._flt) dn += '<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">' + esc(q) + '!' + sh._flt + '</definedName>'; if (sh._hd) dn += '<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">' + esc(q) + '!$' + sh._hd + ':$' + sh._hd + '</definedName>'; });
+    wb += '</sheets>' + (dn ? '<definedNames>' + dn + '</definedNames>' : '') + '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>';
     rels += '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
     var root = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
@@ -148,59 +230,45 @@ dcModule('ExportView', function () {
       { name: '_rels/.rels', data: enc.encode(root) },
       { name: 'xl/workbook.xml', data: enc.encode(wb) },
       { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(rels) },
-      { name: 'xl/styles.xml', data: enc.encode(STYLES) }
+      { name: 'xl/styles.xml', data: enc.encode(STYLES()) }
     );
     return zipStore(files);
   };
 
   // ---------- Isi laporan dari data server ----------
   var PERIOD = { today: 'Hari ini', month: 'Bulan ini', all: 'Semua' };
-  var PAYM = { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' };
+  var PAYM = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
 
+  function wt(r) { return r.weighed === true || /^(ya|sudah|true)/i.test(String(r.weighed)); }
+  function payOf(r) { return r.status === 'Dibatalkan' ? 'Dibatalkan' : r.payment_status === 'Lunas' ? 'Lunas' : wt(r) ? 'Belum bayar' : 'Belum ditimbang'; }
+  function orderKg(data) { var m = {}; (data.items || []).forEach(function (i) { if (i.unit === 'kg') m[i.order_code] = (m[i.order_code] || 0) + Number(i.quantity || 0); }); return m; }
+  // Lembar Pesanan: kolom yang sering dibaca saja. Dipakai juga oleh menu Laporan.
+  DC.xlOrders = function (data, sub, pick) {
+    var kg = orderKg(data), l = (data.orders || []).filter(pick || function () { return true; });
+    return { name: 'Pesanan', title: 'Daftar pesanan', sub: sub, blocks: [DC.xlTrim({ freeze: 2,
+      cols: [['Tanggal', 'dt'], ['No. pesanan', 'text'], ['Outlet', 'text'], ['Pelanggan', 'text'], ['WhatsApp', 'text'], ['Paket', 'text'], ['Kg', 'kg', 1], ['Total', 'rp', 1], ['Bayar', 'st'], ['Cara bayar', 'text'], ['Tanggal bayar', 'dt'], ['Refund', 'rp', 1], ['Uang diterima', 'rp', 1], ['Status laundry', 'st'], ['Partner', 'text'], ['Catatan', 'text']],
+      rows: l.map(function (r) { return [r.created_at, r.order_code, r.cabang || '', r.customer_name, r.whatsapp, String(r.items || '').split('; ').join('\n'), wt(r) && r.status !== 'Dibatalkan' ? kg[r.order_code] || '' : '', r.status === 'Dibatalkan' ? 0 : r.total, payOf(r), PAYM[r.payment_method] || r.payment_method, r.paid_at, r.refund, r.net_paid, r.status, r.partner_property || '', [r.notes, r.extra_notes, r.cancel_reason ? 'Batal: ' + r.cancel_reason : ''].filter(Boolean).join('\n')]; }) }, 9)] };
+  };
   function reportSheets(data) {
     var o = data.orders, t = data.totals;
-    var summary = [
-      ['Laporan Pesanan', 'Bali Fast Laundry'],
-      ['Periode (berdasarkan tanggal pesanan dibuat)', data.period === 'range' ? data.from.split('-').reverse().join('-') + ' sampai ' + data.to.split('-').reverse().join('-') : PERIOD[data.period] || data.period],
-      ['Dibuat pada', { v: data.generated_at, s: 'dt' }],
-      ['Jumlah pesanan', t.count],
-      ['Total tagihan (tanpa pesanan dibatalkan)', { v: t.total, s: 'money' }],
-      ['Diterima bersih (lunas dikurangi refund)', { v: t.paid, s: 'money' }],
-      ['Belum dibayar', { v: t.unpaid, s: 'money' }],
-      ['Pesanan dibatalkan', t.cancelled],
-      ['Total refund', { v: t.refund, s: 'money' }]
-    ];
+    var sub = [data.period === 'range' ? DC.xlPer(data.from, data.to) : 'Periode: ' + (PERIOD[data.period] || data.period), 'Menurut tanggal pesanan dibuat. ' + DC.xlMade()];
     function jml(pt) { var z = { n: 0, bersih: 0, belum: 0 }; o.forEach(function (r) { if (!!r.partner_property !== pt) return; z.n++; z.bersih += Number(r.net_paid || 0); if (r.payment_status !== 'Lunas' && r.status !== 'Dibatalkan') z.belum += Number(r.total || 0); }); return z; }
-    var zu = jml(false), zp = jml(true);
-    if (zp.n) summary.push(['Pelanggan: jumlah pesanan', zu.n], ['Pelanggan: diterima bersih', { v: zu.bersih, s: 'money' }], ['Pelanggan: belum dibayar', { v: zu.belum, s: 'money' }], ['Partner: jumlah pesanan', zp.n], ['Partner: diterima bersih', { v: zp.bersih, s: 'money' }], ['Partner: belum dibayar', { v: zp.belum, s: 'money' }]);
-    var srcs = t.sources || {};
-    Object.keys(srcs).forEach(function (k) { summary.push(['Sumber pelanggan: ' + k, srcs[k]]); });
-    var orderRows = [['No. Closing', 'No. Pesanan (label tas)', 'Brand', 'Tanggal Dibuat', 'Pelanggan', 'WhatsApp', 'Metode Layanan', 'Status Pesanan', 'Item',
-      'Subtotal', 'Diskon', 'Biaya Tambahan / Ongkir', 'Total', 'Status Bayar', 'Metode Bayar', 'Tanggal Bayar', 'Dicatat Oleh', 'Refund', 'Diterima Bersih', 'Alasan Batal', 'Catatan', 'Dibuat Oleh',
-      'Sumber', 'Tempat Ambil', 'Tempat Antar', 'Jadwal Pickup', 'Estimasi Selesai', 'Batas Waktu Tamu', 'Jarak (km)', 'Ongkos Antar', 'Properti Partner', 'Kamar', 'Kantong CLEAN (kg)', 'Kantong TREATMENT (kg)', 'Ditimbang', 'Jumlah Kantong', 'Catatan Tambahan', 'Link Google Maps', 'Cabang', 'Kampanye Iklan', 'Jenis Pelanggan', 'Biaya Iklan per Pesanan (perkiraan)']];
-    o.forEach(function (r) {
-      orderRows.push([r.close_code || (r.status === 'Dibatalkan' ? 'BATAL' : (r.payment_status === 'Lunas' ? 'belum closing' : 'belum lunas')), r.order_code, r.brand_tag || '', { v: r.created_at, s: 'dt' }, r.customer_name, r.whatsapp, DC.FUL[r.fulfillment] || r.fulfillment, r.status, r.items,
-        { v: r.subtotal, s: 'money' }, { v: r.discount, s: 'money' }, { v: r.extra_fee, s: 'money' }, { v: r.total, s: 'money' },
-        r.payment_status, PAYM[r.payment_method] || r.payment_method, { v: r.paid_at, s: 'dt' }, r.paid_by,
-        { v: r.refund, s: 'money' }, { v: r.net_paid, s: 'money' }, r.cancel_reason, r.notes, r.created_by,
-        r.source, r.location, r.deliv_location || r.location, { v: r.pickup_at, s: 'dt' }, { v: r.est_at, s: 'dt' }, { v: r.guest_deadline, s: 'dt' }, r.delivery_km, { v: r.delivery_fee, s: 'money' },
-        r.partner_property, r.partner_room, r.bag_clean_kg, r.bag_treat_kg, r.weighed, r.bag_count, r.extra_notes, r.map_link,
-        r.cabang || '', r.kampanye || '', r.pelanggan || '', r.iklan_rp ? { v: Number(r.iklan_rp), s: 'money' } : '']);
-    });
-    var itemRows = [['No. Pesanan', 'Paket', 'Satuan', 'Jumlah Timbang', 'Jumlah Ditagih', 'Harga Satuan', 'Minimum', 'Subtotal']];
-    data.items.forEach(function (i) {
-      itemRows.push([i.order_code, i.package_name, i.unit, i.quantity, i.billed_qty, { v: i.unit_price, s: 'money' }, i.min_qty, { v: i.line_subtotal, s: 'money' }]);
-    });
-    var closeRows = [['Tanggal Lunas', 'Cabang', 'Pesanan Lunas', 'Nota Batal (tidak dihitung)', 'No. Urut Awal', 'No. Urut Akhir', 'Uang Masuk Bersih', 'Tunai', 'Transfer', 'QRIS', 'Dari Pelanggan', 'Dari Partner', 'Pesanan Partner']];
-    (data.closings || []).forEach(function (c) {
-      closeRows.push([c.day.split('-').reverse().join('-'), c.branch, c.n_ok, c.n_cancel, c.n_ok ? c.first_no : '', c.n_ok ? c.last_no : '', { v: c.paid, s: 'money' }, { v: (c.methods || {}).cash || 0, s: 'money' }, { v: (c.methods || {}).transfer || 0, s: 'money' }, { v: (c.methods || {}).qris || 0, s: 'money' }, { v: c.paid - Number(c.partner_paid || 0), s: 'money' }, { v: Number(c.partner_paid || 0), s: 'money' }, c.partner_n || 0]);
-    });
-    return [
-      { name: 'Ringkasan', header: false, widths: [44, 26], rows: summary },
-      { name: 'Pesanan', header: true, widths: [24, 24, 12, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 30, 18, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36, 24, 18, 16, 22], rows: orderRows },
-      { name: 'Item', header: true, widths: [24, 28, 10, 16, 16, 16, 12, 14], rows: itemRows },
-      { name: 'Closing', header: true, widths: [14, 26, 14, 24, 16, 16, 18, 16, 16, 16, 16, 16, 16], rows: closeRows }
-    ];
+    var zu = jml(false), zp = jml(true), srcs = t.sources || {}, br = {};
+    o.forEach(function (r) { var k = r.cabang || '-', b = br[k] = br[k] || [k, 0, 0, 0, 0]; b[1]++; if (r.status !== 'Dibatalkan') { b[2] += Number(r.total || 0); if (r.payment_status !== 'Lunas') b[4] += Number(r.total || 0); } b[3] += Number(r.net_paid || 0); });
+    var bl = [{ h: 'Angka utama', kv: [['Jumlah pesanan', t.count, 'int'], ['Pesanan dibatalkan', t.cancelled, 'int'], ['Belum ditimbang (tagihannya masih perkiraan)', o.filter(function (r) { return !wt(r) && r.status !== 'Dibatalkan'; }).length, 'int'], ['Total tagihan (tanpa yang batal)', t.total, 'rp'], ['Refund', t.refund, 'rp'], ['Belum dibayar', t.unpaid, 'rp'], ['Uang diterima bersih', t.paid, 'rp', 1]] }];
+    bl.push({ h: 'Per outlet', cols: [['Outlet', 'text'], ['Pesanan', 'int', 1], ['Total tagihan', 'rp', 1], ['Uang diterima', 'rp', 1], ['Belum dibayar', 'rp', 1]], rows: Object.keys(br).sort().map(function (k) { return br[k]; }) });
+    if (zp.n) bl.push({ h: 'Pelanggan dan partner', cols: [['Jenis', 'text'], ['Pesanan', 'int', 1], ['Uang diterima', 'rp', 1], ['Belum dibayar', 'rp', 1]], rows: [['Pelanggan biasa', zu.n, zu.bersih, zu.belum], ['Partner', zp.n, zp.bersih, zp.belum]] });
+    if (Object.keys(srcs).length) bl.push({ h: 'Asal pelanggan', cols: [['Asal', 'text'], ['Pesanan', 'int', 1]], rows: Object.keys(srcs).map(function (k) { return [k || 'Tidak diisi', srcs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }) });
+    var det = DC.xlTrim({ freeze: 1, cols: [['No. pesanan', 'text'], ['No. closing', 'text'], ['Layanan', 'text'], ['Tempat ambil', 'text'], ['Tempat antar', 'text'], ['Link Google Maps', 'text'], ['Jadwal pickup', 'dt'], ['Estimasi selesai', 'dt'], ['Batas waktu tamu', 'dt'], ['Subtotal', 'rp', 1], ['Diskon', 'rp', 1], ['Biaya tambahan', 'rp', 1], ['Ongkos antar', 'rp', 1], ['Jarak (km)', 'kg'], ['Dibuat oleh', 'text'], ['Lunas dicatat oleh', 'text'], ['Asal', 'text'], ['Kampanye iklan', 'text'], ['Biaya iklan (perkiraan)', 'rp', 1], ['Jenis pelanggan', 'text'], ['Brand lama', 'text'], ['Kamar', 'text'], ['Jumlah kantong', 'int', 1], ['Kantong CLEAN (kg)', 'kg', 1], ['Kantong TREATMENT (kg)', 'kg', 1], ['Ditimbang', 'text']],
+      rows: o.map(function (r) { return [r.order_code, r.close_code || (r.status === 'Dibatalkan' ? 'Batal' : r.payment_status === 'Lunas' ? 'Belum closing' : 'Belum lunas'), DC.FUL[r.fulfillment] || r.fulfillment, r.location, r.deliv_location || r.location, r.map_link, r.pickup_at, r.est_at, r.guest_deadline, r.subtotal, r.discount, r.extra_fee, r.delivery_fee, r.delivery_km, r.created_by, r.paid_by, r.source, r.kampanye, Number(r.iklan_rp || 0) || '', r.pelanggan, r.brand_tag, r.partner_room, r.bag_count, r.bag_clean_kg, r.bag_treat_kg, r.weighed === true ? 'Ya' : r.weighed === false ? 'Belum' : r.weighed]; }) }, 3);
+    var it = { freeze: 2, cols: [['No. pesanan', 'text'], ['Paket', 'text'], ['Satuan', 'text'], ['Jumlah timbang', 'kg'], ['Jumlah ditagih', 'kg'], ['Minimum', 'kg'], ['Harga satuan', 'rp'], ['Subtotal', 'rp', 1]], rows: (data.items || []).map(function (i) { return [i.order_code, i.package_name, i.unit, i.quantity, i.billed_qty, i.min_qty, i.unit_price, i.line_subtotal]; }) };
+    var cl = DC.xlTrim({ freeze: 2, cols: [['Tanggal lunas', 'd'], ['Outlet', 'text'], ['Pesanan lunas', 'int', 1], ['No. urut awal', 'text'], ['No. urut akhir', 'text'], ['Tunai', 'rp', 1], ['Transfer', 'rp', 1], ['QRIS', 'rp', 1], ['Uang masuk bersih', 'rp', 1], ['Dari pelanggan', 'rp', 1], ['Dari partner', 'rp', 1], ['Pesanan partner', 'int', 1], ['Nota batal (tidak dihitung)', 'int', 1], ['Uang dari nota batal (di luar closing)', 'rp', 1]],
+      rows: (data.closings || []).map(function (c) { var m = c.methods || {}, pp = Number(c.partner_paid || 0); return [c.day, c.branch, c.n_ok, c.n_ok ? String(c.first_no) : '', c.n_ok ? String(c.last_no) : '', m.cash || 0, m.transfer || 0, m.qris || 0, c.paid, c.paid - pp, pp, c.partner_n || 0, c.n_cancel, Number(c.batal_uang || 0)]; }) }, 9);
+    var out = [{ name: 'Ringkasan', title: 'Laporan pesanan Bali Fast Laundry', sub: sub, tab: '1F3A7A', blocks: bl }, DC.xlOrders(data, sub)];
+    if (cl.rows.length) out.push({ name: 'Closing harian', title: 'Closing harian', sub: [sub[0], 'Menurut tanggal lunas, untuk dicocokkan dengan uang di outlet.'], blocks: [cl] });
+    if (it.rows.length) out.push({ name: 'Item', title: 'Isi tiap pesanan', sub: [sub[0]], tab: 'C9D8EE', blocks: [it] });
+    if (det.rows.length) out.push({ name: 'Rincian lengkap', title: 'Rincian lengkap pesanan', sub: [sub[0], 'Data tambahan untuk dicek kalau perlu. Kolom yang kosong semua tidak ditampilkan.'], tab: 'C9D8EE', blocks: [det] });
+    return out;
   }
   DC.reportSheets = reportSheets;
 

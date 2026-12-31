@@ -583,13 +583,47 @@ dcModule('OrdersView', function () {
     else if (rng.mode === 'range' && rng.from) q.date = rng.from;
     return q;
   }
+  // Muat daftar. Hanya baris yang berubah yang diunduh: sidik tiap baris (h) dikirim, server membalas yang beda + yang hilang.
+  var homeBase = {};
+  async function homeCall(q, opt) {
+    var bk = q.deleted ? 'd' : 'a', uid = state.user && state.user.user_id, bs = homeBase[bk] && homeBase[bk].uid === uid ? homeBase[bk].rows : [];
+    var r = await call('orders.home', Object.assign({ v: 2, have: bs.map(function (o) { return o.order_id.slice(0, 12) + o.h; }).join(',') }, q), opt);
+    if (!r || !r.ok || Array.isArray(r.data.orders)) return r;
+    var d = r.data.orders, out = {}; (d.gone || []).forEach(function (k) { out[k] = 1; });
+    d.rows.forEach(function (o) { out[o.order_id.slice(0, 12)] = 1; });
+    var rows = bs.filter(function (o) { return !out[o.order_id.slice(0, 12)]; }).concat(d.rows).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+    homeBase[bk] = { uid: uid, rows: rows };
+    r.data.orders = rows; r.data.cut = d.cut; r.data.more = d.more;
+    return r;
+  }
+  // Pesanan di luar daftar utama: hasil pencarian ke server dan "Muat pesanan lebih lama"
+  var found = { q: '', rows: [], busy: false }, older = { rows: [], cut: '', more: false, on: false, busy: false }, findT = null;
+  function allRows() {
+    var seen = {}, out = []; [list, older.rows, found.rows].forEach(function (l) { l.forEach(function (o) { if (!seen[o.order_id]) { seen[o.order_id] = 1; out.push(o); } }); }); return out;
+  }
+  async function findOrders() {
+    var q = $('odSearch').value.trim(); if (q.length < 3) { found = { q: '', rows: [], busy: false }; return; }
+    found.busy = true; found.q = q; renderList();
+    var r = await call('orders.list', { v: 2, q: q, deleted: filter === 'deleted' }, { quiet: true });
+    if ($('odSearch').value.trim() !== q) return;
+    found = { q: q, rows: r && r.ok ? r.data.rows || [] : [], busy: false, err: !(r && r.ok) }; renderList();
+  }
+  async function moreOrders() {
+    older.busy = true; renderList();
+    var r = await call('orders.list', { v: 2, before: older.cut, deleted: filter === 'deleted' }, { quiet: true });
+    older.busy = false;
+    if (!r || !r.ok) { DC.toast('Gagal memuat pesanan lama. Coba lagi.'); renderList(); return; }
+    older.on = true; older.rows = older.rows.concat(r.data.rows || []); older.cut = r.data.cut || older.cut; older.more = !!r.data.more; renderList();
+  }
   // Setelah pesanan dibuat/diubah, segarkan daftar diam-diam selagi popup masih terbuka, supaya saat ditutup daftarnya sudah terbaru.
   DC.refreshHome = function () {
     var q = homeQuery(), key = JSON.stringify(q), uid = state.user && state.user.user_id;
-    return call('orders.home', q, { quiet: true }).then(function (r) { if (r && r.ok) homeCache[key] = { data: r.data, uid: uid }; });
+    return homeCall(q, { quiet: true }).then(function (r) { if (r && r.ok) homeCache[key] = { data: r.data, uid: uid }; });
   };
   function applyHome(d, keepPage) {
-    list = d.orders; reqs = d.requests || []; alerts = d.alerts || [];
+    list = d.orders; if (!keepPage || !older.on) older = { rows: [], cut: d.cut || '', more: !!d.more, on: false, busy: false };
+    if (found.q) { clearTimeout(findT); findT = setTimeout(findOrders, 600); }
+    reqs = d.requests || []; alerts = d.alerts || [];
     if (!keepPage) page = 0;
     renderAlerts(); renderCards(d.summary); startTick(); renderList(); checkDsp();
     if (DC.isEditor() && DC.prefetchForm) setTimeout(function () { DC.prefetchForm(true); }, 900);
@@ -602,7 +636,7 @@ dcModule('OrdersView', function () {
     syncBusy = true;
     try {
       var q = homeQuery(), key = JSON.stringify(q), uid = state.user.user_id, gen = syncGen;
-      var r = await call('orders.home', q, { quiet: true });
+      var r = await homeCall(q, { quiet: true });
       if (!r || !r.ok || gen !== syncGen || JSON.stringify(homeQuery()) !== key || $('v-ord').classList.contains('hidden')) return;
       var sig = JSON.stringify(r.data), old = homeCache[key];
       if (old && old.uid === uid && old.sig === sig) return;
@@ -629,7 +663,7 @@ dcModule('OrdersView', function () {
     var apply = applyHome;
     if (hit) apply(hit, !!quiet); else if (!quiet) showLoading($('odList'));
     show('v-ord');
-    var r = await call('orders.home', q, { quiet: !!hit || !!quiet });   // daftar + ringkasan + permintaan + pemberitahuan dalam satu panggilan
+    var r = await homeCall(q, { quiet: !!hit || !!quiet });   // daftar + ringkasan + permintaan + pemberitahuan dalam satu panggilan
     if (!r.ok) { if (!hit) $('odList').textContent = ''; handleErr(r, 'odMsg'); return; }
     if (JSON.stringify(q) !== key) return;
     homeCache[key] = { data: r.data, uid: state.user && state.user.user_id, sig: JSON.stringify(r.data) };
@@ -985,9 +1019,9 @@ dcModule('OrdersView', function () {
 
   function renderList() {
     quickTabs();
-    var q = $('odSearch').value.trim().toLowerCase(), qd = digits(q);
+    var q = $('odSearch').value.trim().toLowerCase(), qd = digits(q); if (qd.charAt(0) === '0') qd = '62' + qd.slice(1);
     var box = $('odList'); box.textContent = '';
-    var rows = list.filter(function (o) {
+    var rows = allRows().filter(function (o) {
       var cancelled = o.status === 'Dibatalkan', done = o.status === 'Selesai';
       if (filter === 'active' && (cancelled || done)) return false;
       if (filter === 'unweighed' && !needWeigh(o)) return false;
@@ -1012,10 +1046,19 @@ dcModule('OrdersView', function () {
     });
     renderChips(rows.length);
     var pg = $('odPager'); pg.textContent = '';
+    var mo = document.getElementById('odMore'); if (!mo) { mo = mk('div'); mo.id = 'odMore'; mo.style.cssText = 'text-align:center;margin:12px 0'; pg.parentNode.insertBefore(mo, pg.nextSibling); } mo.textContent = '';
+    function moreBar() {   // hanya di halaman terakhir, dan tidak untuk saringan yang datanya sudah pasti lengkap
+      if (q) { if (found.busy) mo.appendChild(mk('div', 'muted', 'Mencari di semua pesanan...')); else if (found.err) mo.appendChild(mk('div', 'muted', 'Pencarian pesanan lama gagal. Ketik ulang untuk mencoba lagi.')); return; }
+      if (!older.more || !older.cut || ['active', 'unweighed', 'late', 'soon'].indexOf(filter) >= 0 || ['unpaid', 'wait'].indexOf(pmFilter) >= 0) return;
+      var mb = mk('button', 'ghost sm', older.busy ? 'Memuat...' : 'Muat pesanan lebih lama'); mb.type = 'button'; mb.disabled = older.busy; mb.onclick = moreOrders; mo.appendChild(mb);
+      mo.appendChild(mk('div', 'muted', 'Yang belum selesai atau belum lunas selalu tampil. Untuk pesanan lama, bisa juga dicari.'));
+    }
+    if (!rows.length) moreBar();
     if (!rows.length) { box.appendChild(mk('p', 'muted', filter === 'deleted' ? 'Tidak ada pesanan yang dihapus.' : 'Tidak ada pesanan yang cocok.')); pg.classList.add('hidden'); deadlineAlert(); return; }
     var adsRows = [];
     var pages = Math.ceil(rows.length / PER);
     if (page >= pages) page = pages - 1;
+    if (page === pages - 1) moreBar();
     rows.slice(page * PER, page * PER + PER).forEach(function (o, ix) {
       var ri = readyInfo(o), gi = guestInfo(o), isPD = o.fulfillment === 'pickup_delivery', done = o.status === 'Selesai', canc = o.status === 'Dibatalkan', recv = !waitRecv(o), paid = o.payment_status === 'lunas';
       var row = mk('div', 'nk ' + (gi && gi.cls === 'late' ? 'oc-late' : done ? 'oc-done' : canc ? 'oc-canc' : ri && ri.cls === 'late' ? 'oc-late' : (ri && ri.cls === 'soon') || (gi && gi.cls === 'soon') ? 'oc-soon' : (o.is_partner && paid ? 'oc-paid' : 'oc-wait')));
@@ -1098,7 +1141,7 @@ dcModule('OrdersView', function () {
     if (DC.custAds && adsRows.length) DC.custAds(adsRows.map(function (x) { return x[0]; })).then(function (A) { adsRows.forEach(function (x) { var s = DC.adsText(A[x[0]]); if (s && !x[1].querySelector('.adc')) x[1].appendChild(mk('span', 'adc', s)); }); });
     deadlineAlert();
   }
-  $('odSearch').oninput = function () { page = 0; renderList(); };
+  $('odSearch').oninput = function () { page = 0; clearTimeout(findT); if (this.value.trim().length < 3) found = { q: '', rows: [], busy: false }; else findT = setTimeout(findOrders, 350); renderList(); };
   $('odSort').onchange = function () { page = 0; renderList(); };
   $('odFilter').onchange = function () {
     var was = filter; filter = this.value; page = 0;
@@ -1575,7 +1618,7 @@ dcModule('OrdersView', function () {
   function payWidget(parent, total) {
     var wrap = mk('div');
     var sel = document.createElement('select'); sel.style.marginTop = '8px';
-    [['cash', 'Cash'], ['transfer', 'Transfer bank'], ['transfer:wise', 'Wise'], ['transfer:remitly', 'Remitly'], ['transfer:shopeepay', 'ShopeePay'], ['qris', 'QRIS'], ['split', 'Campuran (beberapa metode)']].forEach(function (x) {
+    [['', 'Pilih cara bayar...'], ['cash', 'Cash'], ['transfer', 'Transfer bank'], ['transfer:wise', 'Wise'], ['transfer:remitly', 'Remitly'], ['transfer:shopeepay', 'ShopeePay'], ['qris', 'QRIS'], ['split', 'Campuran (beberapa metode)']].forEach(function (x) {
       var op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; sel.appendChild(op);
     });
     var sp = mk('div', 'splitbox hidden'), ins = {};
@@ -1595,6 +1638,8 @@ dcModule('OrdersView', function () {
     return {
       select: sel,
       get: function () {
+        if (!sel.value) { sel.focus(); DC.toast('Pilih cara bayarnya dulu.'); return { error: 'Pilih cara bayarnya dulu.' }; }
+        $('odDMsg').textContent = '';
         if (sel.value !== 'split') { var mc = sel.value.split(':'); return { payload: { method: mc[0], channel: mc[1] || '' } }; }
         var s = sums();
         if (Object.keys(s.parts).length < 2) return { error: 'Pembayaran campuran minimal dua metode. Untuk satu metode, pilih langsung metodenya.' };

@@ -464,7 +464,7 @@ dcModule('SalesView', function () {
     show('v-cust');
     if (soft === 'nofetch') return;
     var want = custShowDeleted;
-    var r = await call('customers.list', { deleted: want }, { quiet: soft || cached });
+    var r = await call('customers.list', { deleted: want, limit: 101, q: $('slCustSearch').value.trim() }, { quiet: soft || cached });
     if (!r.ok) { if (!cached) $('slCustList').textContent = ''; handleErr(r, 'slCustMsg'); return; }
     if (want !== custShowDeleted) return;
     cust = r.data; custCacheDel = want;
@@ -478,6 +478,13 @@ dcModule('SalesView', function () {
     var qd = digits(q);
     return c.full_name.toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && (c.whatsapp.indexOf(qd) >= 0 || c.whatsapp.indexOf(waNorm(qd)) >= 0));
   }
+  // Daftar di browser hanya sebagian. Sisanya dicari ke server, lalu digabung (yang dari server lebih baru).
+  function mergeCust(rows) { var m = {}; (rows || []).forEach(function (c) { m[c.customer_id] = 1; }); cust = (rows || []).concat((cust || []).filter(function (c) { return !m[c.customer_id]; })); }
+  var custT = null, custSeq = 0;
+  function custFind(p, after) {
+    clearTimeout(custT); var n = ++custSeq;
+    custT = setTimeout(function () { call('customers.list', p, { quiet: true }).then(function (r) { if (n !== custSeq) return; if (r && r.ok) mergeCust(r.data); after(!!(r && r.ok)); }); }, 300);
+  }
   // Sama dengan aturan server (dc_wa_norm): hanya angka, awalan 0 jadi 62.
   function waNorm(v) { var d = String(v || '').replace(/[^\d]/g, ''); if (d.charAt(0) === '0') d = '62' + d.slice(1); return d; }
 
@@ -485,7 +492,7 @@ dcModule('SalesView', function () {
   // Nomor ganda BOLEH (orang berbeda, mis. satu HP dipakai bersama): "Tetap simpan" mengirim ulang dengan allow_duplicate.
   async function showWaOwner(wa, payload) {
     var box = $('slCfDup'); box.textContent = ''; box.classList.add('hidden');
-    var r = await call('customers.list', {}, { quiet: true });
+    var r = await call('customers.list', { wa: waNorm(wa) }, { quiet: true });
     if (!r || !r.ok) return;
     var n = waNorm(wa), mine = custForm.id, os = (r.data || []).filter(function (c) { return c.whatsapp === n && c.customer_id !== mine; });
     if (!os.length) return;
@@ -499,7 +506,7 @@ dcModule('SalesView', function () {
         if (custForm.fromOrder) {
           if (!cust.some(function (c) { return c.customer_id === o.customer_id; })) cust.push(o);
           chosen = o; renderChosen(); show('v-ordnew');
-        } else { custShowDeleted = false; $('slCustFilter').value = 'active'; DC.openCust().then(function () { $('slCustSearch').value = o.whatsapp; renderCust(); }); }
+        } else { custShowDeleted = false; $('slCustFilter').value = 'active'; $('slCustSearch').value = o.whatsapp; DC.openCust(); }
       };
       box.appendChild(bt);
     });
@@ -511,7 +518,7 @@ dcModule('SalesView', function () {
 
   function renderCust() {
     var box = $('slCustList'); box.textContent = '';
-    var list = cust.filter(function (c) { return matchCust(c, $('slCustSearch').value); });
+    var list = cust.filter(function (c) { return matchCust(c, $('slCustSearch').value); }).sort(function (a, b) { return a.full_name.toLowerCase() < b.full_name.toLowerCase() ? -1 : 1; });
     if (!list.length) { box.appendChild(mk('p', 'muted', custShowDeleted ? 'Tidak ada pelanggan yang dihapus.' : 'Tidak ada pelanggan.')); return; }
     list.slice(0, 100).forEach(function (c) {
       var row = mk('div', 'urow' + (custShowDeleted ? ' off' : ''));
@@ -555,7 +562,7 @@ dcModule('SalesView', function () {
       back: function () { DC.openCust(); }
     });
   }
-  $('slCustSearch').oninput = renderCust;
+  $('slCustSearch').oninput = function () { renderCust(); custFind({ deleted: custShowDeleted, limit: 101, q: this.value.trim() }, function () { renderCust(); }); };
   $('btnSlCustAdd').onclick = function () { openCustForm('create', null, false); };
 
   function openCustForm(mode, c, fromOrder, isPartner) {
@@ -749,12 +756,13 @@ dcModule('SalesView', function () {
     renderResults();
   }
 
-  function renderResults() {
+  function renderResults(fin) {
     var box = $('slNoResults'); box.textContent = '';
     var q = $('slNoSearch').value;
     if (!q.trim()) return;
+    if (fin !== true) custFind({ no_partner: 'true', limit: 20, q: q.trim() }, function () { if ($('slNoSearch').value === q && !chosen) renderResults(true); });
     var list = cust.filter(function (c) { return matchCust(c, q); }).slice(0, 6);
-    if (!list.length) { box.appendChild(mk('p', 'muted', 'Tidak ditemukan. Gunakan tombol Pelanggan baru.')); return; }
+    if (!list.length) { box.appendChild(mk('p', 'muted', fin === true ? 'Tidak ditemukan. Gunakan tombol Pelanggan baru.' : 'Mencari...')); return; }
     list.forEach(function (c) {
       var row = mk('div', 'urow clk');
       row.appendChild(mk('strong', '', c.full_name));
@@ -763,7 +771,7 @@ dcModule('SalesView', function () {
       box.appendChild(row);
     });
   }
-  $('slNoSearch').oninput = renderResults;
+  $('slNoSearch').oninput = function () { renderResults(); };
   $('btnSlNoNewCust').onclick = function () { openCustForm('create', null, true); };
   $('slNoFul').onchange = function () { $('slNoPickWrap').classList.toggle('hidden', this.value !== 'pickup_delivery'); recalc(); };
   $('btnSlNoBack').onclick = function () { DC.openOrders(); };
@@ -1078,6 +1086,7 @@ dcModule('SalesView', function () {
     if (!r.ok) { handleErr(r, 'slAiMsg'); return; }
     var d = r.data, aiDupNote = '';
     d.items = aiItems(d);
+    if (d.phone) { var cf = await call('customers.list', { wa: digits(d.phone), no_partner: 'true' }, { quiet: true }); if (cf && cf.ok) mergeCust(cf.data); }
     aiDone = true; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
     if (d.phone) {
       var pd = digits(d.phone), hits = cust.filter(function (c) { return c.whatsapp && pd && (c.whatsapp === pd || c.whatsapp.slice(-9) === pd.slice(-9)); });
