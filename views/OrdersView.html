@@ -1388,7 +1388,7 @@ dcModule('OrdersView', function () {
   }
   function tasksSection(box, d) {
     var tk = d.tasks || [], o = d.order;
-    if (o.fulfillment !== 'pickup_delivery' && !tk.length) return;
+    if (!tk.length && (o.fulfillment !== 'pickup_delivery' || !dspOn)) return;
     box.appendChild(mk('h3', 'sec', 'Kurir & bukti'));
     if (!tk.length) { box.appendChild(mk('div', 'muted', 'Belum ada tugas kurir untuk pesanan ini' + (d.loc && !d.loc.ok ? ' (titik lokasi belum diset).' : '.'))); return; }
     tk.forEach(function (t) {
@@ -1707,10 +1707,6 @@ dcModule('OrdersView', function () {
     if (o.repeat_n > 0) box.appendChild(DC.kv('Repeat order', o.repeat_n + '× (pesanan ke-' + (o.repeat_n + 1) + ' dari nomor ini)'));
     if (o.old_cust) box.appendChild(DC.kv('Pelanggan lama', 'Ya, pernah order sebelum memakai aplikasi ini'));
     if (o.source) box.appendChild(DC.kv('Sumber pelanggan', o.source));
-    if (DC.custAds && DC.isOwner() && !partner && !cancelled) {
-      var adk = DC.kv('Biaya iklan pelanggan ini (perkiraan)', 'Memuat...'); box.appendChild(adk);
-      DC.custAds([o.order_id]).then(function (A) { var a = A[o.order_id], e = adk.lastChild; e.textContent = !a ? '-' : !a.ads ? 'Bukan dari iklan' : !a.cost ? 'Biaya iklan bulan pertama ordernya belum diisi' : rp(a.cost) + ' · sudah bayar ' + rp(a.revenue) + ' · rasio ' + DC.ratio(a.cost, a.revenue); });
-    }
     if (o.campaign) box.appendChild(DC.kv('Kampanye iklan', o.campaign_label || o.campaign));
     if (o.location) { var lr = mk('div', 'hrow'); lr.appendChild(mk('div', 'muted', 'Lokasi')); var lv = mk('div'); lv.appendChild(DC.locNode(o.location, o.map_link)); lr.appendChild(lv); box.appendChild(lr); }
     if (o.map_link) {
@@ -1734,7 +1730,7 @@ dcModule('OrdersView', function () {
         dw2.appendChild(db2);
       }
       dr.appendChild(dw2); box.appendChild(dr);
-      var L0 = d.loc || {}, tr = mk('div', 'hrow'); tr.appendChild(mk('div', 'muted', 'Titik lokasi')); var tv = mk('div');
+      if (dspOn) { var L0 = d.loc || {}, tr = mk('div', 'hrow'); tr.appendChild(mk('div', 'muted', 'Titik lokasi')); var tv = mk('div');
       if (L0.ok) {
         var ma2 = mk('a', 'wa', L0.lat + ', ' + L0.lng); ma2.href = 'https://www.google.com/maps?q=' + L0.lat + ',' + L0.lng; ma2.target = '_blank'; ma2.rel = 'noopener'; tv.appendChild(ma2);
         tv.appendChild(document.createTextNode(' · ' + (SRCN[L0.src] || '') + (L0.km != null ? (L0.km > 200 ? ' · jauh dari outlet cabang, cek titiknya' : ' · ±' + L0.km + ' km dari outlet (garis lurus)') : '')));
@@ -1745,7 +1741,7 @@ dcModule('OrdersView', function () {
         lb.onclick = function () { DC.askLoc({ order_id: o.order_id, order_code: o.order_code, location: o.location, map_link: o.map_link, loc: L0 }).then(function (ch) { if (ch) { DC.dropDetailCache(); DC.openDetail(o.order_id); } }); };
         tv.appendChild(lb);
       }
-      tr.appendChild(tv); box.appendChild(tr);
+      tr.appendChild(tv); box.appendChild(tr); }
     }
     if (partner) {
       box.appendChild(DC.kv(o.partner && o.partner.partner_id ? 'Partner' : 'Properti', o.partner_property + (o.partner_room ? ' · Kamar ' + o.partner_room : '')));
