@@ -463,10 +463,10 @@ dcModule('SalesView', function () {
     $('btnSlCustAdd').classList.toggle('hidden', !isEditor() || custShowDeleted);
     show('v-cust');
     if (soft === 'nofetch') return;
-    var want = custShowDeleted;
+    var want = custShowDeleted, sq = ++custSeq;
     var r = await call('customers.list', { deleted: want, limit: 101, q: $('slCustSearch').value.trim() }, { quiet: soft || cached });
     if (!r.ok) { if (!cached) $('slCustList').textContent = ''; handleErr(r, 'slCustMsg'); return; }
-    if (want !== custShowDeleted) return;
+    if (want !== custShowDeleted || sq !== custSeq) return;
     cust = r.data; custCacheDel = want;
     renderCust();
   };
@@ -563,7 +563,9 @@ dcModule('SalesView', function () {
     });
   }
   $('slCustSearch').oninput = function () { renderCust(); custFind({ deleted: custShowDeleted, limit: 101, q: this.value.trim() }, function () { renderCust(); }); };
-  $('btnSlCustAdd').onclick = function () { openCustForm('create', null, false); };
+  $('btnSlCustAdd').onclick = function () { var go = function () { openCustForm('create', null, false); }; if (DC.needBranch) DC.needBranch('Pelanggan baru', go); else go(); };   // pelanggan milik satu outlet
+  // ganti cabang: daftar pelanggan cabang sebelumnya dibuang
+  window.addEventListener('dcscope', function () { clearTimeout(custT); custSeq++; cust = []; fdCache = null; fdAt = 0; fdBusy = null; fdGen++; });
 
   function openCustForm(mode, c, fromOrder, isPartner) {
     custForm = { mode: mode, id: c ? c.customer_id : null, fromOrder: !!fromOrder, partner: !!isPartner };
@@ -621,11 +623,13 @@ dcModule('SalesView', function () {
   $('slNoKm').onchange = function () { recalc(); };
 
   // Data form (paket, pelanggan, tarif) disimpan di browser: form terbuka seketika, lalu disegarkan diam-diam.
-  var fdCache = null, fdAt = 0, fdBusy = null;
+  var fdCache = null, fdAt = 0, fdBusy = null, fdGen = 0;
   DC.prefetchForm = function (soft) {
     if (fdBusy) return fdBusy;
     if (soft && fdCache && Date.now() - fdAt < 120000) return Promise.resolve();
+    var gn = fdGen;
     fdBusy = call('orders.formData', {}, { quiet: true }).then(function (r) {
+      if (gn !== fdGen) return call('orders.formData', {}, { quiet: true });   // cabang diganti di tengah jalan
       fdBusy = null; if (r && r.ok) { fdCache = r.data; fdAt = Date.now(); } return r;
     });
     return fdBusy;
@@ -976,7 +980,7 @@ dcModule('SalesView', function () {
   }
   function campToggle() {
     var on = $('slNoSrc').value === 'Google Ads' && campaigns.length > 0;
-    $('slNoCampW').classList.toggle('hidden', !on);
+    $('slNoCampW').classList.add('hidden');   // tidak pernah diisi manual: terbaca otomatis dari chat (emoji) atau bot
     if (!on) $('slNoCamp').value = '';
   }
   function campValue() { return $('slNoSrc').value === 'Google Ads' ? $('slNoCamp').value : ''; }
