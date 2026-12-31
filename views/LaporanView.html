@@ -48,7 +48,7 @@
 dcModule('LaporanView', function () {
   var DC = window.DC = window.DC || {};
   var ov = mk('div'); ov.id = 'dcLpOv'; var root = mk('div'); root.id = 'dcLp'; ov.appendChild(root); document.body.appendChild(ov);
-  var L = { per: 'day', at: '', from: '', to: '', tab: 'sum', R: null, err: '', seq: 0, pick: {} };
+  var L = { per: 'day', at: '', from: '', to: '', tab: 'sum', seg: 'umum', R: null, err: '', seq: 0, pick: {} };
   var MON = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], DAY = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   function rr() { return DC.realRole ? DC.realRole() : (state.user && state.user.role); }
   function isTop() { return rr() === 'owner' || rr() === 'developer'; }
@@ -75,10 +75,12 @@ dcModule('LaporanView', function () {
     else { var d = dt(a.slice(0, 8) + '01'); if (L.per === 'month') d.setUTCMonth(d.getUTCMonth() + n); else d.setUTCFullYear(d.getUTCFullYear() + n); a = iso(d); }
     L.at = a; load();
   }
+  var SEG = { umum: 'Pelanggan', partner: 'Partner', semua: 'Gabungan' };
+  function isPt() { return L.seg === 'partner'; }
   function scopeLabel() { return DC.scopeAll && DC.scopeAll() ? 'Semua cabang' : ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || 'Cabang saya'); }
   async function load() {
     var g = rng(), my = ++L.seq; L.R = null; L.err = ''; L.pick = {}; draw();
-    var r = await call('report.detail', { from: g.f, to: g.t, group: g.g }, { quiet: true });
+    var r = await call('report.detail', { from: g.f, to: g.t, group: g.g, seg: L.seg }, { quiet: true });
     if (my !== L.seq) return;
     if (r.ok) L.R = r.data; else L.err = (r.error && r.error.message) || 'Laporan gagal dimuat.';
     draw();
@@ -117,10 +119,10 @@ dcModule('LaporanView', function () {
     kp(k, 'Pesanan', nf(T.orders), T.cancelled + ' batal (tidak dihitung)');
     kp(k, 'Belum lunas', rp(T.unpaid), T.unpaid_n + ' pesanan');
     kp(k, 'Berat', nf(T.kg, 3) + ' kg', T.orders ? 'rata-rata ' + rp(T.billed / T.orders) + ' per pesanan' : '');
-    kp(k, 'Pelanggan', nf(T.customers), T.new_customers + ' baru, ' + T.repeat_orders + ' repeat order');
-    kp(k, 'Biaya iklan', rp(T.ad_cost), T.ad_cost > 0 ? 'rasio ' + DC.ratio(T.ad_cost, T.income_ads) : 'belum diisi'); root.appendChild(k);
+    if (isPt()) kp(k, 'Partner', nf(T.customers), 'yang memesan di periode ini'); else kp(k, 'Pelanggan', nf(T.customers), T.new_customers + ' baru, ' + T.repeat_orders + ' repeat order');
+    if (!isPt()) kp(k, 'Biaya iklan', rp(T.ad_cost), T.ad_cost > 0 ? 'rasio ' + DC.ratio(T.ad_cost, T.income_ads) : 'belum diisi'); root.appendChild(k);
     chart(card('Uang masuk', 'Menurut tanggal bayar. Sentuh batang untuk melihat angkanya.'));
-    if (L.R.branches.length > 1) table(card('Per cabang'), ['Cabang', 'Uang masuk', 'Pesanan', 'Batal', 'Kg', 'Biaya iklan', 'Rasio iklan'], L.R.branches.map(function (b) { return [b.name, rp(b.income), nf(b.orders), nf(b.cancelled), nf(b.kg, 3), rp(b.ad_cost), DC.ratio(b.ad_cost, b.income_ads)]; }));
+    if (L.R.branches.length > 1) table(card('Per cabang'), ['Cabang', 'Uang masuk', 'Pesanan', 'Batal', 'Kg'].concat(isPt() ? [] : ['Biaya iklan', 'Rasio iklan']), L.R.branches.map(function (b) { return [b.name, rp(b.income), nf(b.orders), nf(b.cancelled), nf(b.kg, 3)].concat(isPt() ? [] : [rp(b.ad_cost), DC.ratio(b.ad_cost, b.income_ads)]); }));
     if (L.R.old && L.R.old.rows) table(card('Order sistem lama', 'Order dari WhatsApp lama, ' + nf(L.R.old.orders) + ' order. Uangnya sudah termasuk di Uang masuk, tapi jumlah pesanan, kg, dan pelanggan di atas tidak menghitungnya.'), ['WhatsApp lama', 'Uang masuk', 'Order'], L.R.old.brands.map(function (b) { return [two(b.brand, b.branch), rp(b.income), nf(b.orders)]; }).concat([['Total', rp(L.R.old.income), nf(L.R.old.orders)]]));
     if ((L.R.brands || []).some(function (b) { return b.orders && b.brand !== '(belum ditandai)'; })) table(card('Per brand', 'Menurut tanda brand di pesanan.'), ['Brand', 'Uang masuk', 'Pesanan', 'Batal', 'Pelanggan', 'Kg'], L.R.brands.map(function (b) { return [two(b.brand, b.branch), rp(b.income), nf(b.orders), nf(b.cancelled), nf(b.customers), nf(b.kg, 3)]; }));
     var M = L.R.methods || {}, C = L.R.channels || {};
@@ -151,8 +153,8 @@ dcModule('LaporanView', function () {
     if (L.R.delivs.length) table(card('Diantar ke tempat lain', 'Pesanan yang tempat antarnya berbeda dari tempat jemput.'), ['Tempat antar', 'Pesanan'], L.R.delivs.map(function (p) { return [p.name, nf(p.orders)]; }));
   }
   function tabCust() {
-    table(card('Pelanggan terbanyak', 'Dihitung per nomor WhatsApp, di luar partner. "Total order" menghitung semua waktu, bukan hanya periode ini.'), ['Pelanggan', 'Pesanan', 'Total order', 'Total tagihan', 'Pertama order', 'Asal'], L.R.customers.map(function (p, i) {
-      return [two((i + 1) + '. ' + p.name, (p.phone ? '+' + p.phone : 'tanpa nomor') + (p.place ? ' · ' + p.place : '')), nf(p.orders), nf(p.all_orders), rp(p.total), dmy(p.first_day), p.ads ? 'Iklan' : 'Bukan iklan']; }));
+    table(card(isPt() ? 'Partner terbanyak' : 'Pelanggan terbanyak', (isPt() ? '' : 'Dihitung per nomor WhatsApp, di luar partner.') + ' "Total order" menghitung semua waktu, bukan hanya periode ini.'), [isPt() ? 'Partner' : 'Pelanggan', 'Pesanan', 'Total order', 'Total tagihan', 'Pertama order', 'Asal'], L.R.customers.map(function (p, i) {
+      return [two((i + 1) + '. ' + p.name, (p.phone ? '+' + p.phone : 'tanpa nomor') + (p.place ? ' · ' + p.place : '')), nf(p.orders), nf(p.all_orders), rp(p.total), dmy(p.first_day), isPt() ? 'Partner' : p.ads ? 'Iklan' : 'Bukan iklan']; }));
   }
   function tabPkg() {
     table(card('Paket terlaris', 'Subtotal sebelum diskon dan ongkir.'), ['Paket', 'Pesanan', 'Jumlah', 'Subtotal'], L.R.packages.map(function (p) { return [p.name, nf(p.orders), nf(p.qty, 3) + ' ' + p.unit, rp(p.total)]; }));
@@ -184,7 +186,7 @@ dcModule('LaporanView', function () {
     try {
       var R = L.R, T = R.total, M = function (v) { return { v: Math.round(Number(v || 0)), s: 'money' }; }, g = rng(), K = R.methods || {}, dv = function (a, c) { return c ? Math.round(a / c * 100) / 100 : ''; };
       var sh = [
-        { name: 'Ringkasan', header: false, widths: [44, 30], rows: [['Laporan detail', 'Bali Fast Laundry'], ['Periode', g.lab], ['Cakupan', scopeLabel()], ['Uang masuk bersih (tanggal bayar)', M(T.income)], ['Refund', M(T.refund)], ['Tunai', M(K.cash)], ['Transfer', M(K.transfer)], ['QRIS', M(K.qris)], ['Wise (di dalam Transfer)', M((R.channels || {}).wise)], ['Remitly (di dalam Transfer)', M((R.channels || {}).remitly)], ['ShopeePay (di dalam Transfer)', M((R.channels || {}).shopeepay)], ['Pesanan', T.orders], ['Pesanan batal', T.cancelled], ['Total tagihan pesanan', M(T.billed)], ['Belum lunas', M(T.unpaid)], ['Berat (kg)', T.kg], ['Pelanggan', T.customers], ['Pelanggan baru', T.new_customers], ['Repeat order', T.repeat_orders], ['Biaya iklan', M(T.ad_cost)], ['Pelanggan baru dari iklan', T.new_ads], ['Uang masuk dari pelanggan iklan', M(T.income_ads)], ['Rasio iklan (uang masuk iklan / biaya)', dv(T.income_ads, T.ad_cost)]] },
+        { name: 'Ringkasan', header: false, widths: [44, 30], rows: [['Laporan detail', 'Bali Fast Laundry'], ['Periode', g.lab], ['Cakupan', scopeLabel()], ['Jenis pesanan', L.seg === 'semua' ? 'Pelanggan dan partner digabung' : L.seg === 'partner' ? 'Hanya partner' : 'Hanya pelanggan biasa'], ['Uang masuk bersih (tanggal bayar)', M(T.income)], ['Refund', M(T.refund)], ['Tunai', M(K.cash)], ['Transfer', M(K.transfer)], ['QRIS', M(K.qris)], ['Wise (di dalam Transfer)', M((R.channels || {}).wise)], ['Remitly (di dalam Transfer)', M((R.channels || {}).remitly)], ['ShopeePay (di dalam Transfer)', M((R.channels || {}).shopeepay)], ['Pesanan', T.orders], ['Pesanan batal', T.cancelled], ['Total tagihan pesanan', M(T.billed)], ['Belum lunas', M(T.unpaid)], ['Berat (kg)', T.kg], ['Pelanggan', T.customers], ['Pelanggan baru', T.new_customers], ['Repeat order', T.repeat_orders], ['Biaya iklan', M(T.ad_cost)], ['Pelanggan baru dari iklan', T.new_ads], ['Uang masuk dari pelanggan iklan', M(T.income_ads)], ['Rasio iklan (uang masuk iklan / biaya)', dv(T.income_ads, T.ad_cost)]] },
         { name: 'Per waktu', header: true, widths: [22, 16, 10, 10, 12, 16, 18, 14], rows: [['Waktu', 'Uang Masuk', 'Pesanan', 'Batal', 'Kg', 'Biaya Iklan', 'Uang Masuk Iklan', 'Pelanggan Baru Iklan']].concat(buckets().map(function (x) { return [blLong(x.b), M(x.income), x.orders, x.cancelled, x.kg, M(x.ad_cost), M(x.income_ads), x.new_ads]; })) },
         { name: 'Per cabang', header: true, widths: [28, 16, 10, 10, 12, 16, 14, 18, 12], rows: [['Cabang', 'Uang Masuk', 'Pesanan', 'Batal', 'Kg', 'Biaya Iklan', 'Pelanggan Baru Iklan', 'Uang Masuk Iklan', 'Rasio']].concat(R.branches.map(function (x) { return [x.name, M(x.income), x.orders, x.cancelled, x.kg, M(x.ad_cost), x.new_ads, M(x.income_ads), dv(x.income_ads, x.ad_cost)]; })) },
         { name: 'Order sistem lama', header: true, widths: [20, 28, 16, 10], rows: [['WhatsApp lama', 'Cabang', 'Uang Masuk', 'Order']].concat(((R.old && R.old.brands) || []).map(function (x) { return [x.brand, x.branch, M(x.income), x.orders]; })) },
@@ -194,7 +196,7 @@ dcModule('LaporanView', function () {
         { name: 'Pelanggan', header: true, widths: [28, 18, 28, 10, 12, 16, 14, 14], rows: [['Nama', 'WhatsApp', 'Tempat', 'Pesanan', 'Total Order', 'Total Tagihan', 'Pertama Order', 'Asal']].concat(R.customers.map(function (x) { return [x.name, x.phone, x.place || '', x.orders, x.all_orders, M(x.total), x.first_day.split('-').reverse().join('-'), x.ads ? 'Iklan' : 'Bukan iklan']; })) },
         { name: 'Paket', header: true, widths: [30, 10, 12, 10, 16], rows: [['Paket', 'Pesanan', 'Jumlah', 'Satuan', 'Subtotal']].concat(R.packages.map(function (x) { return [x.name, x.orders, x.qty, x.unit, M(x.total)]; })) },
         { name: 'Asal pelanggan', header: true, widths: [26, 10, 16], rows: [['Asal', 'Pesanan', 'Total Tagihan']].concat(R.sources.map(function (x) { return [x.name, x.orders, M(x.total)]; })) }];
-      DC.lastSheets = sh; DC.downloadBlob(DC.buildXlsx(sh), 'balifast-laporan-' + g.f + (g.t !== g.f ? '_' + g.t : '') + '.xlsx'); m.className = 'msg ok'; m.textContent = 'File Excel dibuat.';
+      DC.lastSheets = sh; DC.downloadBlob(DC.buildXlsx(sh), 'balifast-laporan-' + SEG[L.seg].toLowerCase() + '-' + g.f + (g.t !== g.f ? '_' + g.t : '') + '.xlsx'); m.className = 'msg ok'; m.textContent = 'File Excel dibuat.';
     } catch (e) { m.className = 'msg er'; m.textContent = 'Gagal membuat Excel: ' + (e && e.message ? e.message : e); }
   }
   function draw() {
@@ -208,7 +210,8 @@ dcModule('LaporanView', function () {
       var n = mk('div', 'nav'), a = mk('button', '', '‹'), z = mk('button', '', '›'); a.type = z.type = 'button'; a.setAttribute('aria-label', 'Sebelumnya'); z.setAttribute('aria-label', 'Berikutnya'); a.onclick = function () { step(-1); }; z.onclick = function () { step(1); }; z.disabled = g.t >= today();
       n.appendChild(a); n.appendChild(mk('b', '', g.lab)); n.appendChild(z); root.appendChild(n);
     }
-    var t = mk('div', 'tabs'); [['sum', 'Ringkasan'], ['place', 'Hotel'], ['cust', 'Pelanggan'], ['pkg', 'Paket'], ['ads', 'Iklan']].forEach(function (v) { var b = mk('button', L.tab === v[0] ? 'act' : '', v[1]); b.type = 'button'; b.onclick = function () { L.tab = v[0]; draw(); ov.scrollTop = 0; }; t.appendChild(b); }); root.appendChild(t);
+    var sg = mk('div', 'tabs'); sg.id = 'lpSeg'; ['umum', 'partner', 'semua'].forEach(function (v) { var b = mk('button', L.seg === v ? 'act' : '', SEG[v]); b.type = 'button'; b.onclick = function () { L.seg = v; if (isPt() && L.tab === 'ads') L.tab = 'sum'; load(); }; sg.appendChild(b); }); root.appendChild(sg);
+    var t = mk('div', 'tabs'); [['sum', 'Ringkasan'], ['place', 'Hotel'], ['cust', isPt() ? 'Partner' : 'Pelanggan'], ['pkg', 'Paket'], ['ads', 'Iklan']].filter(function (v) { return !(isPt() && v[0] === 'ads'); }).forEach(function (v) { var b = mk('button', L.tab === v[0] ? 'act' : '', v[1]); b.type = 'button'; b.onclick = function () { L.tab = v[0]; draw(); ov.scrollTop = 0; }; t.appendChild(b); }); root.appendChild(t);
     if (L.err) { root.appendChild(mk('div', 'msg er', L.err)); return; }
     if (!L.R) { root.appendChild(mk('div', 'mut', 'Memuat laporan...')); return; }
     ({ sum: tabSum, place: tabPlace, cust: tabCust, pkg: tabPkg, ads: tabAds })[L.tab]();
@@ -216,7 +219,7 @@ dcModule('LaporanView', function () {
     ov.scrollTop = y;
   }
   window.addEventListener('dcscope', function () { DC.adsCache = {}; if (ov.classList.contains('on')) load(); });
-  DC.openLaporan = function () { L.at = today(); L.tab = 'sum'; ov.classList.add('on'); ov.scrollTop = 0; load(); };
+  DC.openLaporan = function () { L.at = today(); L.tab = 'sum'; L.seg = 'umum'; ov.classList.add('on'); ov.scrollTop = 0; load(); };
 
   // ---- saran nama hotel saat mengetik ----
   var dl = mk('datalist'); dl.id = 'dcPlaces'; document.body.appendChild(dl); var plAt = 0;

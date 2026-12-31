@@ -35,6 +35,10 @@
   #dcToast.show { opacity:1; transform:translate(-50%, 0); }
 
   .cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
+  #odPtSplit { overflow-x:auto; } #odPtSplit:empty { display:none; }
+  #odPtSplit table { width:100%; border-collapse:collapse; font-size:12.5px; margin:0 0 12px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+  #odPtSplit th, #odPtSplit td { padding:6px 7px; text-align:right; white-space:nowrap; font-weight:700; } #odPtSplit th { font-size:11.5px; font-weight:600; color:#657983; }
+  #odPtSplit td:first-child { text-align:left; font-weight:600; }
   .cards .sc:nth-child(1):nth-last-child(5) { grid-column:span 2; }   /* admin: 5 kartu = 2+1 lalu 3 */
   .sc { background:var(--brand3); border-radius:14px; padding:8px 11px; min-width:0; }
   .sc.hl { background:var(--brand2); }
@@ -691,6 +695,17 @@ dcModule('OrdersView', function () {
     ub.onclick = function () { pmFilter = pmFilter === 'unpaid' ? '' : 'unpaid'; refilter(); };
     box.appendChild(ub);
     box.classList.remove('hidden');
+    // pemisah pelanggan / partner; kotak di atas tetap totalnya, supaya cocok dengan uang di kasir
+    var sp = document.getElementById('odPtSplit'); if (!sp) { sp = mk('div'); sp.id = 'odPtSplit'; box.parentNode.insertBefore(sp, box.nextSibling); } sp.textContent = '';
+    var pz = s.partner;
+    if (pz && pz.any) {
+      var hd = [lbl.replace('Pemasukan ', '')], tv = [s.selected], pv = [pz.selected];
+      hd[0] = hd[0].charAt(0).toUpperCase() + hd[0].slice(1);
+      if (s.month !== null && s.month !== undefined) { hd.push('Bulan ini'); tv.push(s.month); pv.push(pz.month); }
+      hd.push('Belum dibayar'); tv.push(s.unpaid_total); pv.push(pz.unpaid_total);
+      var tb = document.createElement('table'), row = function (nm, vs, tag) { var tr = document.createElement('tr'); [nm].concat(vs).forEach(function (v) { var c = document.createElement(tag || 'td'); c.textContent = v; tr.appendChild(c); }); tb.appendChild(tr); };
+      row('', hd, 'th'); row('Pelanggan', tv.map(function (v, i) { return rp(v - pv[i]); })); row('Partner', pv.map(function (v) { return rp(v); })); sp.appendChild(tb);
+    }
 
     var pc = $('odPmCards'); pc.textContent = '';
     ['Tunai', 'QRIS', 'Transfer', 'Lainnya'].forEach(function (k) {

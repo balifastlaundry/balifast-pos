@@ -170,6 +170,9 @@ dcModule('ExportView', function () {
       ['Pesanan dibatalkan', t.cancelled],
       ['Total refund', { v: t.refund, s: 'money' }]
     ];
+    function jml(pt) { var z = { n: 0, bersih: 0, belum: 0 }; o.forEach(function (r) { if (!!r.partner_property !== pt) return; z.n++; z.bersih += Number(r.net_paid || 0); if (r.payment_status !== 'Lunas' && r.status !== 'Dibatalkan') z.belum += Number(r.total || 0); }); return z; }
+    var zu = jml(false), zp = jml(true);
+    if (zp.n) summary.push(['Pelanggan: jumlah pesanan', zu.n], ['Pelanggan: diterima bersih', { v: zu.bersih, s: 'money' }], ['Pelanggan: belum dibayar', { v: zu.belum, s: 'money' }], ['Partner: jumlah pesanan', zp.n], ['Partner: diterima bersih', { v: zp.bersih, s: 'money' }], ['Partner: belum dibayar', { v: zp.belum, s: 'money' }]);
     var srcs = t.sources || {};
     Object.keys(srcs).forEach(function (k) { summary.push(['Sumber pelanggan: ' + k, srcs[k]]); });
     var orderRows = [['No. Closing', 'No. Pesanan (label tas)', 'Brand', 'Tanggal Dibuat', 'Pelanggan', 'WhatsApp', 'Metode Layanan', 'Status Pesanan', 'Item',
@@ -188,15 +191,15 @@ dcModule('ExportView', function () {
     data.items.forEach(function (i) {
       itemRows.push([i.order_code, i.package_name, i.unit, i.quantity, i.billed_qty, { v: i.unit_price, s: 'money' }, i.min_qty, { v: i.line_subtotal, s: 'money' }]);
     });
-    var closeRows = [['Tanggal Lunas', 'Cabang', 'Pesanan Lunas', 'Nota Batal (tidak dihitung)', 'No. Urut Awal', 'No. Urut Akhir', 'Uang Masuk Bersih', 'Tunai', 'Transfer', 'QRIS']];
+    var closeRows = [['Tanggal Lunas', 'Cabang', 'Pesanan Lunas', 'Nota Batal (tidak dihitung)', 'No. Urut Awal', 'No. Urut Akhir', 'Uang Masuk Bersih', 'Tunai', 'Transfer', 'QRIS', 'Dari Pelanggan', 'Dari Partner', 'Pesanan Partner']];
     (data.closings || []).forEach(function (c) {
-      closeRows.push([c.day.split('-').reverse().join('-'), c.branch, c.n_ok, c.n_cancel, c.n_ok ? c.first_no : '', c.n_ok ? c.last_no : '', { v: c.paid, s: 'money' }, { v: (c.methods || {}).cash || 0, s: 'money' }, { v: (c.methods || {}).transfer || 0, s: 'money' }, { v: (c.methods || {}).qris || 0, s: 'money' }]);
+      closeRows.push([c.day.split('-').reverse().join('-'), c.branch, c.n_ok, c.n_cancel, c.n_ok ? c.first_no : '', c.n_ok ? c.last_no : '', { v: c.paid, s: 'money' }, { v: (c.methods || {}).cash || 0, s: 'money' }, { v: (c.methods || {}).transfer || 0, s: 'money' }, { v: (c.methods || {}).qris || 0, s: 'money' }, { v: c.paid - Number(c.partner_paid || 0), s: 'money' }, { v: Number(c.partner_paid || 0), s: 'money' }, c.partner_n || 0]);
     });
     return [
       { name: 'Ringkasan', header: false, widths: [44, 26], rows: summary },
       { name: 'Pesanan', header: true, widths: [24, 24, 12, 18, 24, 16, 18, 18, 48, 14, 12, 16, 14, 14, 14, 18, 16, 14, 16, 26, 28, 16, 18, 30, 30, 18, 18, 18, 11, 14, 18, 10, 14, 16, 12, 14, 36, 36, 24, 18, 16, 22], rows: orderRows },
       { name: 'Item', header: true, widths: [24, 28, 10, 16, 16, 16, 12, 14], rows: itemRows },
-      { name: 'Closing', header: true, widths: [14, 26, 14, 24, 16, 16, 18, 16, 16, 16], rows: closeRows }
+      { name: 'Closing', header: true, widths: [14, 26, 14, 24, 16, 16, 18, 16, 16, 16, 16, 16, 16], rows: closeRows }
     ];
   }
   DC.reportSheets = reportSheets;
