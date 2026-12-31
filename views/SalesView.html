@@ -974,6 +974,15 @@ dcModule('SalesView', function () {
   function campValue() { return $('slNoSrc').value === 'Google Ads' ? $('slNoCamp').value : ''; }
   $('slNoSrc').addEventListener('change', campToggle);
   // cari emoji kampanye di teks chat (yang paling awal muncul)
+  // Link Google Maps di dalam teks chat (yang pertama). Link panjang (>300 huruf) diringkas ke titik koordinatnya.
+  function mapFromText(t) {
+    var m = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s<>"'\u200b-\u200f\u2060]*/i.exec(String(t || ''));
+    if (!m) return '';
+    var u = m[0].replace(/[).,;!\]*_~]+$/, '');
+    if (u.length <= 300) return u;
+    var c = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(u) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(u) || /[?&](?:q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/.exec(u);
+    return c ? 'https://www.google.com/maps?q=' + c[1] + ',' + c[2] : '';
+  }
   function campFromText(t) {
     var best = null, at = 1e9; t = String(t || '');
     campaigns.forEach(function (c) { var i = t.indexOf(c.emoji); if (i >= 0 && i < at) { at = i; best = c; } });
@@ -1080,6 +1089,8 @@ dcModule('SalesView', function () {
     }
     setMode('customer');
     if (d.location) $('slNoLoc').value = d.location;
+    var mapHit = mapFromText(aiTxt) || mapFromText(d.map_link) || mapFromText(d.location);
+    if (mapHit) { $('slNoMap').value = mapHit; }
     if (d.note) $('slNoNotes').value = d.note;
     if (d.source) $('slNoSrc').value = d.source;
     var campHit = campFromText(aiTxt) || campaigns.filter(function (c) { return c.code === d.camp; })[0] || null;
@@ -1098,7 +1109,7 @@ dcModule('SalesView', function () {
     recalc();
     show('v-ordnew');
     var who = chosen ? '' : ' Pelanggan "' + (d.name || '?') + '" (' + (d.phone || 'tanpa nomor') + ') belum ada di daftar: pilih atau tambahkan dulu.';
-    $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + (campHit ? ' Kampanye terbaca: ' + campHit.emoji + ' ' + campHit.name + '.' : '') + who;
+    $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + (mapHit ? ' Link Maps ikut terisi.' : '') + (campHit ? ' Kampanye terbaca: ' + campHit.emoji + ' ' + campHit.name + '.' : '') + who;
     if (!chosen && d.name) {
       $('slNoSearch').value = d.name; renderResults();
       // Pelanggan belum ada: buka form Pelanggan baru yang sudah terisi dari AI, tinggal periksa lalu Simpan.
