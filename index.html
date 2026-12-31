@@ -871,7 +871,7 @@ window.DC_EMOJI_ICON={"✈️":"send","➕":"plus","✓":"check","📍":"map-pin
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261230-BF22';
+  var CLIENT_BUILD = '20261231-BF23';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -920,9 +920,9 @@ window.DC_EMOJI_ICON={"✈️":"send","➕":"plus","✓":"check","📍":"map-pin
 <script>
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
-  var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView'];
-  var V = window.DC_BUILD || '20261230-BF22';
-  window.DC_BUILD_ID = '20261230-BF22';
+  var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView'];
+  var V = window.DC_BUILD || '20261231-BF23';
+  window.DC_BUILD_ID = '20261231-BF23';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
@@ -943,7 +943,7 @@ window.DC_EMOJI_ICON={"✈️":"send","➕":"plus","✓":"check","📍":"map-pin
 var LOG_LABELS_ = {
   'order.create': 'Nota dibuat', 'order.update': 'Pesanan diubah (Owner)', 'order.weigh': 'Timbang', 'order.delete': 'Nota dihapus',
   'order.restore': 'Nota dipulihkan', 'order.cancel': 'Pesanan dibatalkan', 'order.receive': 'Diterima di outlet', 'order.status': 'Status diubah',
-  'order.set_est': 'Estimasi antar partner', 'order.note': 'Catatan tambahan', 'payment.paid': 'Lunas', 'payment.revert': 'Status lunas dibatalkan',
+  'order.set_est': 'Estimasi antar partner', 'order.note': 'Catatan tambahan', 'order.partner_term': 'Tempo partner diubah', 'partner.create': 'Partner baru', 'partner.update': 'Data partner diubah', 'payment.paid': 'Lunas', 'payment.revert': 'Status lunas dibatalkan',
   'payment.change': 'Pembayaran diubah', 'old.create': 'Order sistem lama dicatat', 'old.update': 'Order sistem lama diubah', 'old.delete': 'Order sistem lama dihapus', 'tgc.cfg': 'Bot Telegram diatur', 'request.create': 'Minta izin Owner', 'request.decide': 'Keputusan izin Owner',
   'receipt.print': 'Nota dicetak/dibagikan', 'receipt.create': 'Nota dibuat otomatis', 'report.export': 'Ekspor Excel',
   'customer.create': 'Pelanggan baru', 'customer.update': 'Pelanggan diubah', 'customer.delete': 'Pelanggan dihapus', 'customer.restore': 'Pelanggan dipulihkan',
