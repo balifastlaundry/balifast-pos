@@ -181,7 +181,10 @@ dcModule('ScopeView', function () {
         if (S.scope !== 'ALL' && S.scope !== S.mine && act.some(function (b) { return b.branch_id === S.scope; })) {
           var sw = await call('branch.switch', { branch_id: S.scope }, { quiet: true }); if (sw && sw.ok) S.mine = S.scope;
         }
-      } else S.scope = (saved && S.br.some(function (b) { return b.branch_id === saved; })) ? saved : '';
+      } else {
+        var mkey = 'dc_mine:' + S.uid, pindah = S.br.length > 1 && lsGet(mkey) !== S.mine; lsSet(mkey, S.mine);   // baru diperbantukan: langsung ke outlet tujuan
+        S.scope = (!pindah && saved && S.br.some(function (b) { return b.branch_id === saved; })) ? saved : (S.br.length > 1 && role() !== 'kurir' ? S.mine : '');
+      }
       S.loaded = true; paint();
       await Promise.all((S.scope === 'ALL' ? [] : [showing()]).map(logoOf)); paint();
     } finally { S.loading = false; }

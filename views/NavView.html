@@ -78,6 +78,7 @@ dcModule('NavView', function () {
         closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
         if (/^tg:/.test(n.tab || '')) { if (DC.openTg) DC.openTg(n.tab.slice(3)); }
         else if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
+        else if (n.tab === 'tim') { if (DC.openTim && (role() === 'owner' || role() === 'admin')) DC.openTim(); }
         else if (n.tab && DC.absenGo) DC.absenGo(n.tab);
       };
       npn.appendChild(b);
@@ -111,6 +112,7 @@ dcModule('NavView', function () {
       var tm = [];
       if (ab) tm.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);
       if (DC.openAbsen && r === 'owner') tm.push(['🕘', 'Absensi Karyawan', function () { DC.openAbsen(); }, info.attBadge]);
+      if (DC.openTim && oa) tm.push(['👷', 'Tim hari ini', function () { DC.openTim(); }]);
       if (DC.openGaji && r === 'owner') tm.push(['💰', 'Gaji', function () { DC.openGaji(); }]);
       grp('Tim', tm);
       var kv = [];
@@ -177,10 +179,10 @@ dcModule('NavView', function () {
 
   // ---------- halaman penuh (Keuangan, Gaji, Chatbot, Kampanye, Chat masuk, Cabang, Developer Options, Pusat Kontrol) ----------
   // Bilah atas (☰ menu, chip cabang, lonceng) tetap terlihat di atasnya; hanya satu halaman terbuka sekaligus.
-  var PAGES = ['dcPtOv', 'dcKeOv', 'dcLpOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'], PG = { t: {} };
+  var PAGES = ['dcPtOv', 'dcKeOv', 'dcLpOv', 'dcGjOv', 'dcTmOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'], PG = { t: {} };
   var pcss = document.createElement('style');
   pcss.textContent = 'html.dc-pg,html.dc-pg body{overflow:hidden}'
-    + '#dcKeOv,#dcLpOv,#dcGjOv,#dcBtOv,#dcCpOv,#dcLdOv,#dcBrOv,#dcDevOv{border-radius:18px 18px 0 0}'
+    + '#dcKeOv,#dcLpOv,#dcGjOv,#dcTmOv,#dcBtOv,#dcCpOv,#dcLdOv,#dcBrOv,#dcDevOv{border-radius:18px 18px 0 0}'
     + '#dcKe>.hd,#dcGj>.hd,#dcBt>.hd,#dcCp>.hd,#dcLd>.hd,#dcBr>.hd,#dcDev>.hd{flex-direction:row-reverse;justify-content:flex-end}'
     + '#dcKe>.hd h2,#dcGj>.hd h2,#dcBt>.hd h2,#dcCp>.hd h2,#dcLd>.hd h2,#dcBr>.hd h2,#dcDev>.hd h2{flex:1}'
     + '#dcNav button.it.danger{background:#fdecea;color:#a52a24}';
