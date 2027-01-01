@@ -267,6 +267,12 @@ dcModule('KeuanganView', function () {
       [['Gaji', 'tg', tg], ['Operasional', 'to', op], ['Iklan', 'ik', ik], ['Laba bersih', 'lb', lb]].forEach(function (z) { calc('p' + z[1], z[0], z[2].map(function (x, i) { return tj[i] ? x / tj[i] : 0; }), function (c, a) { return 'IF(' + a('tj') + '=0,0,' + a(z[1]) + '/' + a('tj') + ')'; }, '', 'pct'); });
       return { t: { freeze: 1, nofilter: 1, cols: [['Keterangan', 'text']].concat(M.map(function (m) { return [DC.bln(m), 'rp']; }), [['Total', 'rp']]), rows: rows }, j: tj[n], g: tg[n], o: op[n], i: ik[n], l: lb[n], ks: ks };
     }
+    // daftar karyawan outlet ini, langsung di bawah laba ruginya (diambil dari menu Gaji)
+    function karyawan(id) {
+      var l = R.pay.filter(function (x) { return x.branch_id === id; }).sort(function (a, b) { return String(a.name).localeCompare(b.name) || (a.month < b.month ? -1 : 1); });
+      return { h: 'Gaji karyawan', cols: [['Nama', 'text'], ['Jabatan', 'text'], ['Bulan', 'text'], ['Gaji pokok', 'rp', 1], ['Bonus', 'rp', 1], ['Lembur', 'rp', 1], ['Potongan', 'rp', 1], ['Total diterima', 'rp', 1], ['Status', 'st']],
+        rows: l.map(function (x) { return [x.name, x.position, DC.bln(x.month), x.base, x.bonus, x.overtime, x.deduction, x.total, x.paid ? 'Sudah dibayar' : 'Belum dibayar']; }) };
+    }
     var all = rugi(null), per = brs.map(function (x) { return { b: x, r: rugi(x.id) }; });
     var dob = E.some(function (x) { return x.k === KEL[1][0]; }) && R.ads.length, dog = E.some(function (x) { return x.k === KEL[0][0]; }) && R.pay.length, wr = [];
     if (dob) wr.push('PERIKSA: iklan tercatat di Pengeluaran dan juga di Laporan > Iklan, bisa terhitung dua kali.'); if (dog) wr.push('PERIKSA: gaji tercatat di Pengeluaran dan juga di menu Gaji, bisa terhitung dua kali.');
@@ -281,7 +287,7 @@ dcModule('KeuanganView', function () {
     per.forEach(function (z) {
       if (per.length > 1 && !(z.r.j || z.r.g || z.r.o || z.r.i)) return;
       var nm = String(z.b.name).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28), k = nm, i = 2; while (used[k.toLowerCase()]) k = nm + ' ' + i++; used[k.toLowerCase()] = 1;
-      out.push({ name: k, title: 'Laba rugi ' + z.b.name, sub: sub, tab: '5B86D6', blocks: [z.r.t] });
+      out.push({ name: k, title: 'Laba rugi ' + z.b.name, sub: sub, tab: '5B86D6', blocks: [Object.assign({}, z.r.t, { freeze: 0 }), karyawan(z.b.id)] });
     });
     if (R.pay.length) out.push(DC.gajiSheet(R.pay, [sub[0], 'Gaji dihitung di bulan kerjanya, bukan tanggal dibayar.']));
     var bn = {}; brs.forEach(function (x) { bn[x.id] = x.name; });
