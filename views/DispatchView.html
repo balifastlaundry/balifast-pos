@@ -907,7 +907,7 @@ dcModule('DispatchView', function () {
       var key = z.fresh ? '__new' : z.zone_id, col = ZCOL[ix % ZCOL.length];
       if (!z.fresh) {
         var r = mk('div', 'zrow' + (z.is_active ? '' : ' off')); var dot = mk('span', 'zdot'); dot.style.background = col; r.appendChild(dot);
-        var t = mk('div', 'zt'); t.appendChild(mk('b', '', z.name + (z.is_active ? '' : ' (nonaktif)'))); t.appendChild(mk('small', '', String(z.distance_km).replace('.', ',') + ' km dari outlet' + (z.area && z.area.length ? ', digambar sendiri' : ', radius ' + String(z.radius_km || 2.5).replace('.', ',') + ' km'))); r.appendChild(t);
+        var t = mk('div', 'zt'); t.appendChild(mk('b', '', z.name + (z.is_active ? '' : ' (nonaktif)'))); t.appendChild(mk('small', '', String(z.distance_km).replace('.', ',') + ' km dari outlet' + (z.area && z.area.length ? (/perkiraan/i.test(z.distance_note || '') ? ', garis perkiraan (mohon dicek)' : ', pakai garis batas') : ', radius ' + String(z.radius_km || 2.5).replace('.', ',') + ' km'))); r.appendChild(t);
         var bb = mk('div', 'zb', payOn(d) ? rp(z.distance_bonus) : ''); bb.appendChild(mk('small', '', D.openZones[key] ? 'Tutup' : 'Ubah')); r.appendChild(bb);
         r.onclick = function () { D.openZones[key] = !D.openZones[key]; dspZonesPaint(D.data); };
         Z.appendChild(r);
