@@ -271,6 +271,20 @@ dcModule('ExportView', function () {
     return out;
   }
   DC.reportSheets = reportSheets;
+  // Data pelanggan: satu baris per pesanan, satu lembar per outlet. Pesanan batal dan partner tidak ikut.
+  function custSheets(data) {
+    var g = {}, per = data.period === 'range' ? DC.xlPer(data.from, data.to) : 'Periode: ' + (PERIOD[data.period] || data.period);
+    (data.orders || []).forEach(function (r) { if (r.status === 'Dibatalkan' || r.partner_property) return; var k = String(r.cabang || 'Outlet').replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31); (g[k] = g[k] || []).push(r); });
+    return Object.keys(g).sort().map(function (k) {
+      var l = g[k].sort(function (a, b) { return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0; }), hp = {};
+      l.forEach(function (r) { if (r.whatsapp) hp[r.whatsapp] = 1; });
+      return { name: k, title: 'Data pelanggan ' + k, sub: [per, l.length + ' pesanan dari ' + Object.keys(hp).length + ' nomor. Tanpa pesanan batal dan partner. Nilai kosong = belum ditimbang. ' + DC.xlMade()],
+        blocks: [{ freeze: 1, cols: [['No HP', 'text'], ['Nama', 'text'], ['Nilai order', 'rp', 1], ['Tanggal order', 'd']],
+          rows: l.map(function (r) { return [r.whatsapp, r.customer_name, wt(r) ? r.total : '', witaDay(r.created_at)]; }) }] };
+    });
+  }
+  function witaDay(iso) { var t = Date.parse(iso); return isNaN(t) ? '' : new Date(t + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10); }
+  DC.custSheets = custSheets;
 
   // ---------- Tampilan di dasbor (hanya Owner) ----------
   var wrap = mk('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px';
@@ -279,7 +293,8 @@ dcModule('ExportView', function () {
     var op = document.createElement('option'); op.value = p[0]; op.textContent = 'Ekspor: ' + p[1]; sel.appendChild(op);
   });
   var btn = mk('button', 'sm', 'Ekspor ke Excel (.xlsx)'); btn.id = 'exBtn'; btn.type = 'button';
-  sel.style.cssText = 'flex:1 1 170px;width:auto;min-width:0'; btn.style.cssText = 'flex:1 1 auto'; wrap.appendChild(sel); wrap.appendChild(btn);
+  var btnC = mk('button', 'sm', 'Data pelanggan (.xlsx)'); btnC.id = 'exCust'; btnC.type = 'button'; btnC.style.cssText = 'flex:1 1 auto';
+  sel.style.cssText = 'flex:1 1 170px;width:auto;min-width:0'; btn.style.cssText = 'flex:1 1 auto'; wrap.appendChild(sel); wrap.appendChild(btn); wrap.appendChild(btnC);
   var msg = mk('div', 'msg'); msg.id = 'exMsg'; msg.style.cssText = 'margin:-6px 0 8px;color:var(--sage)';
   var rg = mk('div'); rg.id = 'exRange'; rg.style.cssText = 'display:none;flex-wrap:wrap;gap:8px;margin:-4px 0 12px';
   var dt = function (id, label) { var l = document.createElement('label'); l.style.cssText = 'flex:1 1 140px;min-width:0'; l.textContent = label; var i = document.createElement('input'); i.type = 'date'; i.id = id; i.style.cssText = 'width:100%'; l.appendChild(i); rg.appendChild(l); return i; };
@@ -287,22 +302,26 @@ dcModule('ExportView', function () {
   sel.addEventListener('change', function () { rg.style.display = sel.value === 'range' ? 'flex' : 'none'; });
   box.appendChild(wrap); box.appendChild(rg); box.appendChild(msg);
 
-  btn.onclick = async function () {
+  async function unduh(b, label, make, nm) {
     msg.style.color = 'var(--sage)'; msg.textContent = '';
-    busy(btn, true, 'Menyiapkan...');
-    if (sel.value === 'range' && (!dFrom.value || !dTo.value || dTo.value < dFrom.value)) { busy(btn, false, 'Ekspor ke Excel (.xlsx)'); msg.style.color = 'var(--danger)'; msg.textContent = 'Pilih tanggal dari dan sampai.'; return; }
+    if (sel.value === 'range' && (!dFrom.value || !dTo.value || dTo.value < dFrom.value)) { msg.style.color = 'var(--danger)'; msg.textContent = 'Pilih tanggal dari dan sampai.'; return; }
+    busy(b, true, 'Menyiapkan...');
     var r = await call('reports.export', { period: sel.value, from: dFrom.value, to: dTo.value });
-    busy(btn, false, 'Ekspor ke Excel (.xlsx)');
+    busy(b, false, label);
     if (!r.ok) { msg.style.color = 'var(--danger)'; handleErr(r, 'exMsg'); return; }
     try {
-      var blob = DC.buildXlsx(reportSheets(r.data));
+      var sh = make(r.data);
+      if (!sh.length) { msg.textContent = 'Belum ada pesanan pelanggan di periode ini.'; return; }
+      var blob = DC.buildXlsx(sh);
       var d = new Date(Date.now() + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10);
-      var name = 'balifast-pesanan-' + sel.value + '-' + d + '.xlsx';
+      var name = 'balifast-' + nm + '-' + sel.value + '-' + d + '.xlsx';
       DC.downloadBlob(blob, name);
-      msg.textContent = 'File ' + name + ' dibuat (' + r.data.totals.count + ' pesanan). Jika tidak terunduh, izinkan unduhan di browser lalu coba lagi.';
+      msg.textContent = 'File ' + name + ' dibuat (' + (nm === 'pelanggan' ? sh.reduce(function (a, x) { return a + x.blocks[0].rows.length; }, 0) : r.data.totals.count) + ' pesanan). Jika tidak terunduh, izinkan unduhan di browser lalu coba lagi.';
     } catch (e) {
       msg.style.color = 'var(--danger)'; msg.textContent = 'Gagal membuat file Excel: ' + (e && e.message ? e.message : e);
     }
-  };
+  }
+  btn.onclick = function () { return unduh(btn, 'Ekspor ke Excel (.xlsx)', reportSheets, 'pesanan'); };
+  btnC.onclick = function () { return unduh(btnC, 'Data pelanggan (.xlsx)', custSheets, 'pelanggan'); };
 });
 </script>
