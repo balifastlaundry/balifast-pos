@@ -157,14 +157,15 @@ dcModule('BotView', function () {
     if (!tBox) tBox = mk('div', 'card');
     root.appendChild(tBox); tryPaint();
     var c0 = card('Status bot', '');
-    var on = S.cfg.bot_enabled === '1', sw = mk('button', 'sv', on ? 'Bot: AKTIF (klik untuk matikan)' : 'Bot: MATI (klik untuk aktifkan)'); sw.type = 'button';
+    var on = S.cfg.bot_enabled === '1', sw = mk('button', 'sw' + (on ? ' on' : '')); sw.setAttribute('aria-label', 'Bot'); sw.type = 'button';
     sw.disabled = !isOwner(); sw.onclick = function () { save({ bot_enabled: on ? '0' : '1' }); };
-    c0.appendChild(sw);
-    var tes = S.cfg.bot_test_only !== '0', ts = mk('button', 'sv', tes ? 'Mode tes: MENYALA (hanya nomor tes)' : 'Mode tes: MATI (membalas SEMUA pelanggan)'); ts.type = 'button'; ts.style.marginTop = '8px'; ts.style.display = 'block';
+    function bsw(t, s, b) { var r = mk('div', 'bsw'), d = mk('div', '', t); d.appendChild(mk('small', '', s)); r.appendChild(d); r.appendChild(b); c0.appendChild(r); }
+    bsw(on ? 'Bot menyala' : 'Bot mati', on ? 'Membalas chat WhatsApp yang masuk.' : 'Tidak membalas siapa pun.', sw);
+    var tes = S.cfg.bot_test_only !== '0', ts = mk('button', 'sw' + (tes ? ' on' : '')); ts.setAttribute('aria-label', 'Mode tes'); ts.type = 'button';
     ts.disabled = !isOwner(); ts.onclick = function () { if (tes && !confirm('Matikan mode tes? Bot akan membalas SEMUA pelanggan.')) return; save({ bot_test_only: tes ? '0' : '1' }); };
-    c0.appendChild(ts);
-    var tgOn = S.cfg.bot_tg !== '0', tg = mk('button', 'sv', 'Kabar Telegram: ' + (tgOn ? 'MENYALA' : 'MATI')); tg.type = 'button'; tg.style.marginTop = '8px'; tg.style.display = 'block'; tg.disabled = !isOwner(); tg.onclick = function () { save({ bot_tg: tgOn ? '0' : '1' }); };
-    c0.appendChild(tg); c0.appendChild(mk('div', 'sub', 'Khusus chatbot, terpisah dari saklar Telegram umum. Hanya untuk owner/admin yang Telegramnya terhubung.'));
+    bsw(tes ? 'Mode tes menyala' : 'Mode tes mati', tes ? 'Hanya nomor tes di bawah yang dibalas.' : 'Semua pelanggan dibalas.', ts);
+    var tgOn = S.cfg.bot_tg !== '0', tg = mk('button', 'sw' + (tgOn ? ' on' : '')); tg.setAttribute('aria-label', 'Kabar Telegram'); tg.type = 'button'; tg.disabled = !isOwner(); tg.onclick = function () { save({ bot_tg: tgOn ? '0' : '1' }); };
+    bsw(tgOn ? 'Kabar Telegram menyala' : 'Kabar Telegram mati', 'Kabar chatbot ke owner dan admin yang Telegramnya terhubung. Terpisah dari saklar Telegram umum.', tg);
     var tin = {};
     [['bot_test_numbers', 'Nomor tes', 'Nomor WA pribadi untuk mencoba, pisahkan dengan koma. Bukan nomor bisnisnya.', 'mis. 0812xxxxxxx'], ['bot_skip_numbers', 'Nomor yang diabaikan', 'Nomor kurir, mitra, dan orang dalam. Tidak dibalas dan tidak dicatat bot.', 'pisahkan dengan koma'], ['bot_wait_first', 'Chat pertama: tunggu admin (detik)', 'Kalau admin membalas duluan, bot diam.', ''], ['bot_wait_next', 'Chat berikutnya: tunggu admin (detik)', 'Dihitung dari pesan terakhir pelanggan.', '']].forEach(function (f) {
       c0.appendChild(mk('label', '', f[1])); c0.appendChild(mk('div', 'sub', f[2])); var i = mk('input'); i.value = S.cfg[f[0]] || ''; i.placeholder = f[3]; i.disabled = !isOwner(); if (f[0].indexOf('numbers') < 0) i.inputMode = 'numeric'; tin[f[0]] = i; c0.appendChild(i); });

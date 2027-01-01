@@ -182,7 +182,7 @@ dcModule('TampilanView', function () {
   var bot = mk('div'); bot.id = 'bfBot'; document.body.appendChild(bot);
   var where = 'Pesanan', lastV = '';
   // menu aktif mengikuti halaman yang sedang terbuka
-  var PG = { dcKeOv: ['Keuangan', 'Pengeluaran'], dcLpOv: ['Laporan'], dcGjOv: ['Gaji'], dcBtOv: ['Chatbot WA'], dcCpOv: ['Kampanye iklan'], dcLdOv: ['Chat masuk'], dcBrOv: ['Kelola cabang'], dcDevOv: ['Developer Options'], dcPkOv: ['Pusat Kontrol'] };
+  var PG = { dcPtOv: ['Partner'], dcKeOv: ['Keuangan', 'Pengeluaran'], dcLpOv: ['Laporan'], dcGjOv: ['Gaji'], dcBtOv: ['Chatbot WA'], dcCpOv: ['Kampanye iklan'], dcLdOv: ['Chat masuk'], dcBrOv: ['Kelola cabang'], dcDevOv: ['Developer Options'], dcPkOv: ['Pusat Kontrol'] };
   var VW = { 'v-ord': ['Pesanan'], 'v-orddetail': ['Pesanan'], 'v-ordnew': ['Pesanan'], 'v-weigh': ['Pesanan'], 'v-ordedit': ['Pesanan'], 'v-reqs': ['Pesanan'], 'v-reason': ['Pesanan'], 'v-old': ['Order sistem lama'], 'v-tg': ['Chat Telegram'], 'v-cust': ['Pelanggan'], 'v-custform': ['Pelanggan'], 'v-dsp': ['Dispatch Kurir'], 'v-kur': ['Tugas saya'], 'v-abso': ['Absensi Karyawan', 'Absen'], 'v-abs': ['Absensi Karyawan', 'Absen'], 'v-users': ['Kelola Pengguna', 'Kelola Kurir'], 'v-form': ['Kelola Pengguna', 'Kelola Kurir'], 'v-set': ['Pengaturan'], 'v-pkg': ['Pengaturan'], 'v-pkform': ['Pengaturan'], 'v-biz': ['Pengaturan'], 'v-fee': ['Pengaturan'], 'v-log': ['Log Aktivitas'], 'v-home': ['Menu Utama'], 'v-help': ['Bantuan'], 'v-change': ['Ganti password'] };
   function locate(its) {
     var hit = VW[lastV] || []; Object.keys(PG).forEach(function (id) { var e = document.getElementById(id); if (e && e.classList.contains('on')) hit = PG[id]; });

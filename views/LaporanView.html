@@ -102,6 +102,7 @@ dcModule('LaporanView', function () {
     return o.map(function (b) { return m[b] || { b: b, orders: 0, cancelled: 0, kg: 0, income: 0, income_ads: 0, ad_cost: 0, new_ads: 0 }; });
   }
   function chart(c) {
+    if (!buckets().some(function (b) { return Number(b.income) > 0; })) { c.appendChild(mk('div', 'mut', 'Belum ada uang masuk di periode ini.')); return; }
     var B = buckets(), W = Math.max(280, Math.min(900, (c.clientWidth || 720) - 30)), H = 170, mx = Math.max.apply(null, B.map(function (b) { return Number(b.income); }).concat([1])), bw = W / B.length, ev = Math.ceil(B.length / Math.max(4, Math.floor(W / 52))), s = '<svg viewBox="0 0 ' + W + ' ' + (H + 34) + '" role="img" aria-label="Grafik uang masuk">';
     s += '<text x="0" y="11">Tertinggi ' + rp(mx === 1 ? 0 : mx) + '</text>';
     B.forEach(function (b, i) {

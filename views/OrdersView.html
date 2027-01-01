@@ -701,10 +701,10 @@ dcModule('OrdersView', function () {
       }
       if (alerts.length) {
         var ab = mk('div', 'alertb');
-        alerts.slice(0, 5).forEach(function (a) {
+        alerts.slice(0, 2).forEach(function (a) {
           ab.appendChild(mk('div', '', a.by_name + ' memberi diskon ' + rp(a.discount) + ' pada ' + a.order_code + ' (' + a.customer_name + ').'));
         });
-        if (alerts.length > 5) ab.appendChild(mk('div', '', '+' + (alerts.length - 5) + ' lainnya'));
+        if (alerts.length > 2) ab.appendChild(mk('div', '', 'dan ' + (alerts.length - 2) + ' diskon lain. Lihat Log Aktivitas.'));
         var ok = mk('button', 'sm', 'Tandai sudah dilihat'); ok.type = 'button';
         ok.onclick = async function () { busy(ok, true, '...'); await call('alerts.ack', {}); alerts = []; renderAlerts(); };
         ab.appendChild(ok); box.appendChild(ab);

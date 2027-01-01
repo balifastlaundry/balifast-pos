@@ -164,7 +164,7 @@ dcModule('ShellView', function () {
   var fab = document.getElementById('dcAiFab'); if (fab) { fab.textContent = ''; fab.appendChild(DC.icon('sparkles')); }
 
   // halaman penuh terbuka -> tombol Kembali menutupnya
-  var PAGES = ['dcKeOv', 'dcLpOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'];
+  var PAGES = ['dcPtOv', 'dcKeOv', 'dcLpOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'];
   function openPage() { for (var i = 0; i < PAGES.length; i++) { var e = document.getElementById(PAGES[i]); if (e && e.classList.contains('on')) return e; } return null; }
   function syncBack() { if (back) back.classList.toggle('pg-on', !!openPage() && !(openPage().id === 'dcPkOv')); }
   new MutationObserver(syncBack).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
