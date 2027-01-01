@@ -78,6 +78,8 @@ dcModule('NavView', function () {
         closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
         if (/^tg:/.test(n.tab || '')) { if (DC.openTg) DC.openTg(n.tab.slice(3)); }
         else if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
+        else if (n.tab === 'hutang') { if (DC.openUtang) DC.openUtang(); }
+        else if (n.tab === 'exp') { if (DC.openKeuangan) DC.openKeuangan('exp'); }
         else if (n.tab === 'tim') { if (DC.openTim && (role() === 'owner' || role() === 'admin')) DC.openTim(); }
         else if (n.tab && DC.absenGo) DC.absenGo(n.tab);
       };
@@ -98,7 +100,10 @@ dcModule('NavView', function () {
     if (r === 'kurir') {
       var kl = [['🛵', 'Tugas saya', function () { DC.openKurir(); }]];
       if (ab) kl.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);
+      if (DC.openKeuangan) kl.push(['💸', 'Pengeluaran saya', function () { DC.openKeuangan('exp'); }]);
       grp('Pekerjaan', kl);
+    } else if (r === 'produksi') {
+      grp('Pekerjaan', [['💸', 'Pengeluaran saya', function () { DC.openKeuangan('exp'); }]]);
     } else {
       if (DC.openPk && DC.realRole && DC.realRole() === 'developer') grp('Developer', [['🧰', 'Pusat Kontrol', function () { DC.openPk(); }], ['🗑️', 'Hapus cabang', function () { DC.openBranchDelete(); }, 0, 'danger']]);
       var op = [];
@@ -136,7 +141,7 @@ dcModule('NavView', function () {
       grp('Pengaturan', pg);
     }
     var ak = [];
-    if (r !== 'kurir') ak.push(['🏠', 'Menu Utama', function () { goHome(); }]);
+    if (r !== 'kurir' && r !== 'produksi') ak.push(['🏠', 'Menu Utama', function () { goHome(); }]);
     ak.push(['❓', 'Bantuan', function () { DC.openHelp(); }]);
     ak.push(['🔑', 'Ganti password', function () { goChange(false); }]);
     ak.push(['🚪', 'Keluar', function () { $('btnLogout').click(); }, 0, 'out']);
@@ -149,7 +154,7 @@ dcModule('NavView', function () {
     nav.textContent = '';
     nav.appendChild(mk('h3', '', state.user.full_name || state.user.username || ''));
     var bnm = DC.scopeAll && DC.scopeAll() ? 'Semua cabang' : (DC.bname && DC.curBranch ? DC.bname(DC.curBranch()) : '');
-    nav.appendChild(mk('div', 'who', (({ developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir' })[DC.realRole ? DC.realRole() : role()] || role()) + (bnm ? ' · ' + bnm : '')));
+    nav.appendChild(mk('div', 'who', (({ developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir', produksi: 'Produksi' })[DC.realRole ? DC.realRole() : role()] || role()) + (bnm ? ' · ' + bnm : '')));
     function draw() {
       [].slice.call(nav.querySelectorAll('.it,.sep,.ver,.gh')).forEach(function (e) { e.remove(); });
       items().forEach(function (it) {

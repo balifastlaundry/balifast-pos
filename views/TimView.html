@@ -132,7 +132,7 @@ dcModule('TimView', function () {
   }
   async function cekAku() {
     var u = state.user; if (!u) { if (M.uid) { M.uid = ''; pita(null); } return; }
-    if (['admin', 'cs', 'kurir'].indexOf(u.role) < 0) { if (M.uid) { M.uid = ''; pita(null); } return; }
+    if (['admin', 'cs', 'kurir', 'produksi'].indexOf(u.role) < 0) { if (M.uid) { M.uid = ''; pita(null); } return; }
     if (M.busy || (M.uid === u.user_id && Date.now() - M.at < 60000)) return;
     M.busy = true; var r = await call('tim.me', {}, { quiet: true }); M.busy = false; if (!state.user || state.user.user_id !== u.user_id) return; M.at = Date.now();
     if (!r.ok) { M.uid = u.user_id; return; }

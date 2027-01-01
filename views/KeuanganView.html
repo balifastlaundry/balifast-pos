@@ -80,6 +80,7 @@
 #dcOx .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
 #dcOx .msg{font-size:13px;min-height:18px;margin-top:8px;line-height:1.5}#dcOx .msg.er{color:#a52a24}#dcOx .msg.ok{color:#17683f}
 @media (min-width:760px){#dcKe{padding:20px 24px 90px}#dcKe .card{padding:18px}}
+#dcKe .kenf{max-width:none;padding:6px 0 0;margin:0;background:none}#dcKe .ex-m.utg{color:#a52a24;font-weight:600}
 </style>
 <script>
 // Keuangan: laporan pemasukan/pengeluaran/laba (per cabang atau gabungan), catatan pengeluaran, kategori, ekspor Excel.
@@ -225,14 +226,24 @@ dcModule('KeuanganView', function () {
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   DC.bln = function (m) { return BLN[Number(String(m).slice(5, 7)) - 1] + ' ' + String(m).slice(0, 4); };
   DC.gajiSheet = function (rows, sub) {
-    return { name: 'Gaji', title: 'Gaji karyawan', sub: sub, tab: 'C98A1B', blocks: [DC.xlTrim({ freeze: 3, cols: [['Bulan', 'text'], ['Outlet', 'text'], ['Nama', 'text'], ['Gaji pokok', 'rp', 1], ['Bonus', 'rp', 1], ['Lembur', 'rp', 1], ['Potongan', 'rp', 1], ['Total diterima', 'rp', 1], ['Status', 'st'], ['Jabatan', 'text'], ['Tanggal bayar', 'd'], ['Cara bayar', 'text'], ['Catatan', 'text']],
-      rows: rows.map(function (x) { return [DC.bln(x.month), x.branch_name, x.name, x.base, x.bonus, x.overtime, x.deduction, x.total, x.paid ? 'Sudah dibayar' : 'Belum dibayar', x.position, x.paid_on, x.paid ? met(x.method) : '', x.note]; }) }, 9)] };
+    return { name: 'Gaji', title: 'Gaji karyawan', sub: sub, tab: 'C98A1B', blocks: [DC.xlTrim({ freeze: 3, cols: [['Bulan', 'text'], ['Outlet', 'text'], ['Nama', 'text'], ['Gaji pokok', 'rp', 1], ['Bonus', 'rp', 1], ['Lembur', 'rp', 1], ['Potongan', 'rp', 1], ['Total diterima', 'rp', 1], ['Ijin (hari)', 'kg'], ['Status', 'st'], ['Jabatan', 'text'], ['Tanggal bayar', 'd'], ['Cara bayar', 'text'], ['Catatan', 'text']],
+      rows: rows.map(function (x) { return [DC.bln(x.month), x.branch_name, x.name, x.base, x.bonus, x.overtime, x.deduction, x.total, Number(x.leave_days || 0), x.paid ? 'Sudah dibayar' : 'Belum dibayar', x.position, x.paid_on, x.paid ? met(x.method) : '', x.note]; }) }, 9)] };
   };
   // Kelompok pengeluaran untuk laba rugi, ditebak dari judulnya. Yang tidak cocok masuk "Belanja lain-lain".
   var KEL = [['Gaji (dicatat di Pengeluaran)', /\b(gaji|upah|payroll|thr)\b/], ['Iklan (dicatat di Pengeluaran)', /\b(iklan|ads|marketing)\b/], ['Listrik', /\b(listrik|pln|token)\b/], ['Air', /\bpdam\b|\bair\b(?!\s*(galon|minum|mineral|isi))/], ['Sampah', /\bsampah\b/],
     ['Internet dan pulsa', /\b(wifi|wi-fi|internet|pulsa|kuota|halo|telkom|telkomsel|indihome)\b/], ['Sewa', /\b(sewa|kontrak|kontrakan)\b/], ['Cicilan', /\b(cicilan|angsuran|kredit)\b/], ['Gas', /\b(gas|lpg|elpiji)\b/], ['Bensin dan kendaraan', /\b(bensin|pertalite|pertamax|parkir|motor|oli|ban)\b/],
     ['Sabun, pewangi, plastik', /\b(sabun|deterjen|detergen|detergent|pewangi|parfum|softener|pelembut|plastik|kresek|hanger|chemical|pemutih)\b/], ['Servis dan perbaikan', /\b(servis|service|perbaikan|reparasi|mesin|sparepart)\b/]], LAIN = 'Belanja lain-lain';
   function kel(x) { var t = ttl({ note: x.n, category: x.c }).toLowerCase(); for (var i = 0; i < KEL.length; i++) if (KEL[i][1].test(t)) return KEL[i][0]; return LAIN; }
+  // Dipakai di file laba rugi, laporan keuangan, dan unduhan pengeluaran: daftar lengkap + total per orang
+  function barisXl(x) { return { d: x.spent_on, b: x.branch_id, c: x.category, n: x.note, v: Number(x.amount), me: x.method, by: x.created_by_name, uid: x.created_by, pf: x.paid_from, rb: x.reimb_at, nt: x.has_photo, nn: x.no_nota }; }
+  function namaXl(x) { return x.b ? DC.bname(x.b) : 'Umum'; }
+  DC.pengeluaranSheets = function (L, sub, nama) {
+    function st(x) { return x.pf !== 'pribadi' ? '' : x.rb ? 'Sudah diganti' : 'Belum diganti'; }
+    var P = {}; L.forEach(function (x) { var m = x.d.slice(0, 7), k = m + '|' + (x.uid || x.by) + '|' + x.b, o = P[k] || (P[k] = { m: m, n: x.by || '(otomatis)', o: nama(x), c: 0, v: 0, u: 0 }); o.c++; o.v += Number(x.v); if (st(x) === 'Belum diganti') o.u += Number(x.v); });
+    var per = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return a.m < b.m ? -1 : a.m > b.m ? 1 : a.o.localeCompare(b.o) || a.n.localeCompare(b.n); });
+    return [{ name: 'Pengeluaran', title: 'Daftar pengeluaran', sub: sub.concat(['Kelompok ditebak dari namanya. Belum termasuk gaji dari menu Gaji dan biaya iklan.']), tab: 'C0504D', blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Outlet', 'text'], ['Nama', 'text'], ['Kelompok', 'text'], ['Jumlah', 'rp', 1], ['Dibayar dengan', 'text'], ['Dicatat oleh', 'text'], ['Uang dari', 'text'], ['Uang pribadi', 'st'], ['Nota', 'text']], rows: L.map(function (x) { return [x.d, nama(x), ttl({ note: x.n, category: x.c }), kel(x), Number(x.v), met(x.me), x.by || '(otomatis)', x.pf === 'pribadi' ? 'Uang pribadi' : 'Kas outlet', st(x), x.nn ? 'Tidak ada nota: ' + x.nn : x.nt ? 'Ada foto' : 'Tidak ada foto']; }) }] },
+      { name: 'Per orang', title: 'Pengeluaran per orang', sub: sub, tab: '7A5BD6', blocks: [{ freeze: 3, cols: [['Bulan', 'text'], ['Outlet', 'text'], ['Nama', 'text'], ['Jumlah catatan', 'int', 1], ['Total', 'rp', 1], ['Uang pribadi belum diganti', 'rp', 1]], rows: per.map(function (o) { return [DC.bln(o.m), o.o, o.n, o.c, o.v, o.u]; }) }] }];
+  };
   DC.plSheets = function (R) {
     var M = R.months, n = M.length, brs = R.branches.slice(), jd = n > 1 ? DC.bln(M[0]) + ' sampai ' + DC.bln(M[n - 1]) : DC.bln(M[0]);
     var hasUmum = R.umum && (R.pay.some(function (x) { return !x.branch_id; }) || R.exp.some(function (x) { return !x.b; })); if (hasUmum) brs.push({ id: '', name: 'Umum' });
@@ -282,7 +293,7 @@ dcModule('KeuanganView', function () {
     var kc = all.ks.filter(function (k) { return E.some(function (x) { return x.k === k; }); });
     if (kc.length) bl.push({ h: 'Pengeluaran operasional per kelompok', cols: [['Kelompok', 'text'], ['Jumlah', 'rp', 1]], rows: kc.map(function (k) { return [k, E.reduce(function (a, x) { return a + (x.k === k ? x.v : 0); }, 0)]; }).sort(function (a, b) { return b[1] - a[1]; }) });
     var ket = ['Penjualan menurut tanggal bayar, sudah dikurangi refund. Gaji menurut bulan kerja.', 'Laba sebelum iklan sama dengan Laba di menu Keuangan.'];
-    var out = [{ name: 'Ringkasan', title: 'Laba rugi Bali Fast Laundry', sub: sub.concat(ket, wr), tab: '1F3A7A', blocks: bl }], used = { ringkasan: 1, gaji: 1, pengeluaran: 1, 'semua outlet': 1 };
+    var out = [{ name: 'Ringkasan', title: 'Laba rugi Bali Fast Laundry', sub: sub.concat(ket, wr), tab: '1F3A7A', blocks: bl }], used = { ringkasan: 1, gaji: 1, pengeluaran: 1, 'per orang': 1, 'semua outlet': 1 };
     if (per.length !== 1) out.push({ name: 'Semua outlet', title: 'Laba rugi semua outlet', sub: sub, tab: '1F3A7A', blocks: [all.t] });
     per.forEach(function (z) {
       if (per.length > 1 && !(z.r.j || z.r.g || z.r.o || z.r.i)) return;
@@ -291,7 +302,7 @@ dcModule('KeuanganView', function () {
     });
     if (R.pay.length) out.push(DC.gajiSheet(R.pay, [sub[0], 'Gaji dihitung di bulan kerjanya, bukan tanggal dibayar.']));
     var bn = {}; brs.forEach(function (x) { bn[x.id] = x.name; });
-    if (E.length) out.push({ name: 'Pengeluaran', title: 'Daftar pengeluaran', sub: [sub[0], 'Kelompok ditebak dari judulnya. Belum termasuk gaji dari menu Gaji dan biaya iklan.'], tab: 'C0504D', blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Outlet', 'text'], ['Judul', 'text'], ['Kelompok', 'text'], ['Jumlah', 'rp', 1], ['Dibayar dengan', 'text'], ['Dicatat oleh', 'text']], rows: E.map(function (x) { return [x.x.d, bn[x.b] || x.b, ttl({ note: x.x.n, category: x.x.c }), x.k, x.v, met(x.x.me), x.x.by]; }) }] });
+    if (E.length) out = out.concat(DC.pengeluaranSheets(R.exp, [sub[0]], function (x) { return bn[x.b] || x.b || 'Umum'; }));
     return out;
   };
   function plCard(H) {
@@ -320,7 +331,7 @@ dcModule('KeuanganView', function () {
     var ob = (R.old_brands || []).filter(function (x) { return Number(x.income); }); if (ob.length) bl.push({ h: 'Dari Order sistem lama (sudah termasuk uang masuk)', cols: [['WhatsApp lama', 'text'], ['Uang masuk', 'rp', 1], ['Outlet', 'text']], rows: ob.map(function (x) { return [x.brand, x.income, x.branch]; }) });
     var out = [{ name: 'Ringkasan', title: 'Laporan keuangan Bali Fast Laundry', sub: sub, tab: '1F3A7A', blocks: bl }];
     var dl = (R.daily || []).filter(function (d) { return d.income || d.expense; }); if (dl.length) out.push({ name: 'Harian', title: 'Uang masuk dan keluar per hari', sub: [sub[0], 'Hanya uang dari pelanggan biasa, belum termasuk partner. Hari tanpa transaksi tidak ditampilkan.'], blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Uang masuk', 'rp', 1], ['Pengeluaran', 'rp', 1], ['Selisih', 'rp', 1]], rows: dl.map(function (d) { return [d.date, d.income, d.expense, d.income - d.expense]; }) }] });
-    if (live.length) out.push({ name: 'Pengeluaran', title: 'Daftar pengeluaran', sub: sub, blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Outlet', 'text'], ['Judul', 'text'], ['Jumlah', 'rp', 1], ['Dibayar dengan', 'text'], ['Dicatat oleh', 'text']], rows: live.map(function (e) { return [e.spent_on, e.branch_name, ttl(e), e.amount, met(e.method), e.created_by_name]; }) }] });
+    if (live.length) out = out.concat(DC.pengeluaranSheets(live.map(barisXl), sub, namaXl));
     if ((R.payroll || []).length) out.push(DC.gajiSheet(R.payroll, [sub[0], 'Gaji dihitung di bulan kerjanya, bukan tanggal dibayar.']));
     return pt ? out.concat(DC.ptSheets(P, rg)) : out;
   };
@@ -390,26 +401,17 @@ dcModule('KeuanganView', function () {
     if (canReport() && bo.length) {
       c.appendChild(mk('label', '', 'Untuk cabang')); bs = mk('select'); bo.forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (x[0] === f.branch_id) o.selected = true; bs.appendChild(o); }); c.appendChild(bs);
     }
-    c.appendChild(mk('label', '', 'Foto struk (opsional)'));
-    var phw = mk('div', 'phw'), phi = mk('input'); phi.type = 'file'; phi.accept = 'image/*'; phi.style.display = 'none';
-    var phb = mk('button', 'gh', f.has_photo ? '📷 Ganti foto struk' : '📷 Ambil / pilih foto'); phb.type = 'button'; phb.style.marginTop = '6px'; phb.onclick = function () { phi.click(); };
-    var phx = mk('button', 'dg', 'Hapus foto'); phx.type = 'button'; phx.style.display = f.has_photo ? '' : 'none';
-    var phs = mk('div', 'ex-m', f.has_photo ? 'Sudah ada foto struk.' : ''); var pv = mk('img', 'phv'); pv.alt = 'Pratinjau foto struk'; pv.style.display = 'none';
-    phx.onclick = function () { f.photo = ''; f.photoDel = true; pv.style.display = 'none'; phx.style.display = 'none'; phs.textContent = 'Foto struk akan dihapus saat disimpan.'; };
-    phi.onchange = function () { var fl = phi.files && phi.files[0]; phi.value = ''; if (!fl) return; phs.textContent = 'Memproses foto…';
-      shrink(fl, function (d) { if (!d) { phs.textContent = 'Foto tidak bisa dibaca.'; return; } f.photo = d; f.photoDel = false; pv.src = d; pv.style.display = ''; phx.style.display = ''; phs.textContent = 'Foto siap (' + Math.round(d.length / 1365) + ' KB).'; }); };
-    phw.appendChild(phb); phw.appendChild(phx); phw.appendChild(phi); c.appendChild(phw); c.appendChild(phs); c.appendChild(pv);
+    c.appendChild(mk('label', '', f.has_photo ? 'Tambah foto nota' : 'Foto nota')); var F = { l: f.fl || (f.fl = []) }, fb = mk('div', 'ntb kenf'); DC.kotakNota(fb, F); c.appendChild(fb);
     var m = mk('div', 'msg'); var sv = mk('button', 'sv', 'Simpan'); sv.type = 'button'; var cn = mk('button', 'gh', 'Batal'); cn.type = 'button'; cn.style.marginLeft = '8px';
     cn.onclick = function () { K.form = null; paint(); };
     sv.onclick = async function () {
       var amt = Number(dg(a.value) || 0); if (!amt) { m.className = 'msg er'; m.textContent = 'Isi jumlah pengeluaran.'; return; }
       var title = nt.value.trim(); if (!title) { m.className = 'msg er'; m.textContent = 'Isi judul pengeluaran.'; return; }
       var q = { spent_on: d.value, category: f.id ? f.category : guessCat(title, K.cats), amount: amt, method: me.value, note: title }; if (f.id) q.expense_id = f.id; if (bs) q.branch_id = bs.value;
-      busy(sv, true, 'Menyimpan...'); var r = await call('exp.save', q); busy(sv, false, 'Simpan');
+      busy(sv, true, 'Menyimpan...'); if (!await F.siap()) { busy(sv, false, 'Simpan'); m.className = 'msg er'; m.textContent = 'Ada foto yang gagal diunggah. Ketuk fotonya untuk mengulang.'; return; } q.files = F.l.map(function (z) { return z.id; });
+      var r = await call('exp.save', q); busy(sv, false, 'Simpan');
       if (!r.ok) { m.className = 'msg er'; m.textContent = r.error.message; return; }
-      var eid = (r.data && r.data.expense && r.data.expense.expense_id) || f.id, pm = '';
-      if (eid && (f.photo || f.photoDel)) { busy(sv, true, 'Mengunggah foto...'); var pr = await call('exp.photo', { expense_id: eid, photo: f.photo || '' }, { quiet: true }); busy(sv, false, 'Simpan'); if (!pr.ok) pm = ' Foto struk gagal disimpan: ' + pr.error.message; }
-      K.form = null; say('✓ Pengeluaran ' + rp(amt) + ' tersimpan.' + pm, !pm); await load(true);
+      K.form = null; say('✓ Pengeluaran ' + rp(amt) + ' tersimpan.'); await load(true);
     };
     c.appendChild(sv); c.appendChild(cn); c.appendChild(m); H.appendChild(c);
   }
@@ -419,9 +421,10 @@ dcModule('KeuanganView', function () {
     var def = DC.scopeAll && DC.scopeAll() ? (DC.myBranch ? DC.myBranch() : '') : (DC.curBranch ? DC.curBranch() : '');
     if (!K.trash) {
       var ad = mk('button', 'sv', '+ Catat pengeluaran'); ad.type = 'button'; ad.style.marginTop = '4px';
-      ad.onclick = function () { K.form = { id: '', spent_on: today(), category: K.cats[0] || '', amount: 0, method: 'tunai', note: '', branch_id: def }; K.msg = ''; paint(); }; H.appendChild(ad);
+      ad.onclick = function () { K.msg = ''; DC.openOutletExp(); }; H.appendChild(ad);
     }
     if (K.form) formCard(H);
+    if (!K.trash) { var ut = E.rows.filter(function (x) { return x.paid_from === 'pribadi' && !x.reimb_at; }); if (ut.length) { var uw = mk('div', 'note', 'Uang pribadi yang belum diganti: ' + ut.length + ' catatan, ' + rp(ut.reduce(function (a, x) { return a + Number(x.amount); }, 0)) + '.'); if (DC.isEditor && DC.isEditor()) { var ub = mk('button', 'sm', 'Lihat'); ub.type = 'button'; ub.style.marginLeft = '8px'; ub.onclick = function () { DC.openUtang(); }; uw.appendChild(ub); } H.appendChild(uw); } }
     var kp = mk('div', 'kp'); var d1 = mk('div', 'ex'); d1.appendChild(mk('small', '', K.trash ? 'Di tempat sampah' : 'Total pengeluaran')); d1.appendChild(mk('b', '', K.trash ? E.rows.length + ' catatan' : rp(E.total))); kp.appendChild(d1); H.appendChild(kp);
     var c = mk('div', 'card'); c.appendChild(mk('h3', '', K.trash ? 'Tempat sampah' : 'Daftar pengeluaran'));
     if (!E.rows.length) c.appendChild(mk('div', 'mut', K.trash ? 'Tempat sampah kosong untuk periode ini.' : 'Belum ada pengeluaran pada periode ini.'));
@@ -429,9 +432,12 @@ dcModule('KeuanganView', function () {
     E.rows.forEach(function (x) {
       var it = mk('div', 'ex-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', ttl(x))); h.appendChild(mk('b', '', rp(x.amount))); it.appendChild(h);
       it.appendChild(mk('div', 'ex-m', dmy(x.spent_on) + ' · ' + ({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' }[x.method] || x.method) + (multi ? ' · ' + x.branch_name : '') + (x.created_by_name ? ' · ' + x.created_by_name : '')));
+      if (x.paid_from === 'pribadi') it.appendChild(mk('div', 'ex-m' + (!x.reimb_at ? ' utg' : ''), x.reimb_at ? 'Uang pribadi, sudah diganti ' + dmy(ymd(new Date(x.reimb_at))) + (x.reimb_by_name ? ' oleh ' + x.reimb_by_name : '') : 'Uang pribadi, belum diganti' + (x.days > 0 ? ', sudah ' + x.days + ' hari' : '')));
       if (x.is_deleted) it.appendChild(mk('div', 'ex-m', 'Dihapus ' + (x.deleted_by_name ? 'oleh ' + x.deleted_by_name : '') + '. Alasan: ' + (x.delete_reason || '-')));
       var ac = mk('div', 'ex-a');
-      if (x.has_photo) { var pb = mk('button', 'sm', '🧾 Struk'); pb.type = 'button'; pb.onclick = function () { viewPhoto(x, pb); }; ac.appendChild(pb); }
+      if (x.has_photo) { var pb = mk('button', 'sm', '🧾 Nota'); pb.type = 'button'; pb.onclick = function () { if (x.old_photo) viewPhoto(x, pb); else DC.lihatNota(x, ttl(x) + ', ' + rp(x.amount) + ', ' + dmy(x.spent_on)); }; ac.appendChild(pb); }
+      if (!x.is_deleted && x.can_reimb) { var gb = mk('button', 'sm', 'Sudah diganti'); gb.type = 'button'; gb.onclick = function () { DC.openUtang(); }; ac.appendChild(gb); }
+      if (x.reimb_at && canReport()) { var bb = mk('button', 'sm', 'Batal diganti'); bb.type = 'button'; bb.onclick = async function () { if (!await modalAsk({ title: 'Batalkan tanda sudah diganti?', text: 'Peringatan untuk ' + x.created_by_name + ' akan muncul lagi.', buttons: [{ label: 'Ya, batalkan', value: 1 }] })) return; var r = await call('exp.reimb', { expense_id: x.expense_id, undo: '1' }); say(r.ok ? 'Tanda dibatalkan.' : r.error.message, r.ok); load(true); }; ac.appendChild(bb); }
       if (x.is_deleted && canReport()) { var rb = mk('button', 'sm', 'Pulihkan'); rb.type = 'button'; rb.onclick = async function () { busy(rb, true); var r = await call('exp.restore', { expense_id: x.expense_id }); if (!r.ok) { busy(rb, false, 'Pulihkan'); say(r.error.message, false); paint(); return; } say('✓ Pengeluaran dipulihkan.'); load(true); }; ac.appendChild(rb); }
       if (!x.is_deleted && x.can_edit) {
         var eb = mk('button', 'sm', 'Ubah'); eb.type = 'button'; eb.onclick = function () { K.form = { id: x.expense_id, spent_on: x.spent_on, category: x.category, amount: x.amount, method: x.method, note: x.note, branch_id: x.branch_id, has_photo: x.has_photo }; K.msg = ''; paint(); ov.scrollTop = 0; }; ac.appendChild(eb);
@@ -447,6 +453,7 @@ dcModule('KeuanganView', function () {
       c.appendChild(it);
     });
     H.appendChild(c);
+    if (!K.trash && E.rows.length && DC.buildXlsx && DC.isEditor && DC.isEditor()) { var xl = mk('button', 'gh', 'Unduh Excel pengeluaran'); xl.type = 'button'; xl.id = 'kePgX'; xl.style.marginRight = '8px'; xl.onclick = function () { var rg = range(); DC.downloadBlob(DC.buildXlsx(DC.pengeluaranSheets(E.rows.map(barisXl), [DC.xlPer(rg[0], rg[1]), scopeLabel() + '. ' + DC.xlMade()], namaXl)), 'pengeluaran-' + rg[0] + '-sd-' + rg[1] + '.xlsx'); }; H.appendChild(xl); }
     if (canReport()) { var tg = mk('button', 'gh', K.trash ? '← Kembali ke daftar' : '🗑️ Lihat tempat sampah'); tg.type = 'button'; tg.onclick = function () { K.trash = !K.trash; K.form = null; load(true); }; H.appendChild(tg); }
     if (!canReport()) H.appendChild(mk('div', 'mut', 'Kamu bisa mengubah atau menghapus catatan milikmu sendiri di hari yang sama. Untuk koreksi lain, hubungi Owner atau Manager.'));
   }
@@ -462,7 +469,7 @@ dcModule('KeuanganView', function () {
     rd.onerror = function () { cb(''); }; rd.readAsDataURL(file);
   }
   async function viewPhoto(x, b) {
-    busy(b, true); var r = await call('exp.photoGet', { expense_id: x.expense_id }, { quiet: true }); busy(b, false, '🧾 Struk');
+    busy(b, true); var r = await call('exp.photoGet', { expense_id: x.expense_id }, { quiet: true }); busy(b, false, '🧾 Nota');
     if (!r.ok || !r.data.photo) { say((r.error && r.error.message) || 'Foto struk tidak ditemukan.', false); paint(); return; }
     var lb = mk('div', 'lbx'); lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', 'Foto struk');
     var bx = mk('div', 'lbb'); bx.appendChild(mk('div', 'lbt', ttl(x) + ' · ' + rp(x.amount) + ' · ' + dmy(x.spent_on)));
@@ -567,7 +574,7 @@ dcModule('KeuanganView', function () {
 
   function paint() {
     var keep = ov.scrollTop; root.innerHTML = '';
-    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', canReport() ? '💹 Keuangan' : '💸 Pengeluaran')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', canReport() ? '💹 Keuangan' : DC.isEditor && DC.isEditor() ? '💸 Pengeluaran' : '💸 Pengeluaran saya')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
     var tabs = [];
     if (canReport()) tabs.push(['ringkas', '📊 Ringkasan', tabRingkas]);
     if (canReport() && K.P) tabs.push(['partner', '🏢 Partner', tabPartner]);
@@ -581,8 +588,6 @@ dcModule('KeuanganView', function () {
     ov.scrollTop = keep;
   }
   window.addEventListener('dcscope', function () { if (ov.classList.contains('on')) { K.B = null; load(true); } });
-  // ---------- jendela cepat "Pengeluaran Outlet" (dari halaman Pesanan) ----------
-  var ox = mk('div'); ox.id = 'dcOx'; document.body.appendChild(ox);
   // Kategori ditebak dari judul; bila tidak cocok masuk "Lain-lain". Judul tetap tersimpan sebagai catatan.
   function guessCat(title, cats) {
     var t = String(title).toLowerCase(), rules = [
@@ -593,72 +598,7 @@ dcModule('KeuanganView', function () {
     for (var i = 0; i < rules.length; i++) if (rules[i][0].test(t)) { var c = cats.filter(function (x) { return rules[i][1].test(x); })[0]; if (c) return c; }
     return cats.filter(function (x) { return /lain/i.test(x); })[0] || cats[0] || 'Lain-lain';
   }
-  function oxClose() { ox.classList.remove('on'); ox.innerHTML = ''; }
-  DC.openOutletExp = async function () {
-    ox.innerHTML = '<div class="bx">Memuat…</div>'; ox.classList.add('on');
-    var rc = await call('fin.cats', {}, { quiet: true });
-    if (!ox.classList.contains('on')) return;
-    if (!rc.ok && rc.error && rc.error.code === 'AUTH') { oxClose(); goLogin(rc.error.message); return; }
-    var cats = (rc.ok && rc.data.categories) || K.cats || [];
-    ox.innerHTML = ''; var bx = mk('div', 'bx'); ox.appendChild(bx);
-    bx.appendChild(mk('h3', '', 'Pengeluaran Outlet'));
-    bx.appendChild(mk('div', 'sub', 'Masuk ke laporan Keuangan. Contoh: listrik, air, gas.'));
-    var two = mk('div', 'two'), w1 = mk('div'), w2 = mk('div');
-    w1.appendChild(mk('label', '', 'Tanggal')); var d = mk('input'); d.type = 'date'; d.value = today(); d.max = today(); w1.appendChild(d);
-    w2.appendChild(mk('label', '', 'Dibayar dengan')); var me = mk('select');
-    [['tunai', 'Tunai'], ['transfer', 'Transfer'], ['qris', 'QRIS'], ['lainnya', 'Lainnya']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; me.appendChild(o); }); w2.appendChild(me);
-    two.appendChild(w1); two.appendChild(w2); bx.appendChild(two);
-    var bs = null, bl = (DC.branchList ? DC.branchList() : []);
-    if (canReport() && bl.length) {
-      var def = DC.scopeAll && DC.scopeAll() ? (DC.myBranch ? DC.myBranch() : '') : (DC.curBranch ? DC.curBranch() : '');
-      bx.appendChild(mk('label', '', 'Untuk cabang')); bs = mk('select'); bl.forEach(function (b) { var o = mk('option', '', DC.bname(b.branch_id)); o.value = b.branch_id; if (b.branch_id === def) o.selected = true; bs.appendChild(o); }); bx.appendChild(bs);
-    }
-    bx.appendChild(mk('div', 'hdr', 'Daftar pengeluaran'));
-    var list = mk('div'); bx.appendChild(list); var rows = [];
-    var tot = mk('b', '', rp(0));
-    function sum() { tot.textContent = rp(rows.reduce(function (s, r) { return s + Number(dg(r.a.value) || 0); }, 0)); }
-    function addRow(focus) {
-      var el = mk('div', 'it'), t = mk('input'), a = mk('input'), x = mk('button', 'x', '✕');
-      t.placeholder = 'Judul'; t.maxLength = 120; t.setAttribute('aria-label', 'Judul pengeluaran');
-      a.placeholder = 'Nominal'; a.inputMode = 'numeric'; a.setAttribute('aria-label', 'Nominal rupiah');
-      a.oninput = function () { var v = dg(a.value).slice(0, 10); a.value = v ? Number(v).toLocaleString('id-ID') : ''; sum(); };
-      x.type = 'button'; x.setAttribute('aria-label', 'Hapus baris');
-      var row = { el: el, t: t, a: a };
-      x.onclick = function () { if (rows.length === 1) { t.value = ''; a.value = ''; } else { rows.splice(rows.indexOf(row), 1); el.remove(); } sum(); };
-      el.appendChild(t); el.appendChild(a); el.appendChild(x); list.appendChild(el); rows.push(row);
-      if (focus) t.focus();
-    }
-    addRow(false);
-    var add = mk('button', 'add', '+ Tambah baris'); add.type = 'button'; add.onclick = function () { addRow(true); }; bx.appendChild(add);
-    var tl = mk('div', 'tot'); tl.appendChild(mk('span', '', 'Total')); tl.appendChild(tot); bx.appendChild(tl);
-    var m = mk('div', 'msg'); bx.appendChild(m);
-    var ft = mk('div', 'ft'), go = mk('button', 'gh', 'Lihat daftar'), cn = mk('button', 'gh', 'Batal'), sv = mk('button', 'sv', 'Simpan');
-    go.type = cn.type = sv.type = 'button';
-    cn.onclick = oxClose;
-    go.onclick = function () { oxClose(); DC.openKeuangan('exp'); };
-    function er(t) { m.className = 'msg er'; m.textContent = t; }
-    sv.onclick = async function () {
-      var fill = rows.filter(function (r) { return r.t.value.trim() || dg(r.a.value); });
-      if (!fill.length) return er('Isi judul dan nominal dulu.');
-      if (fill.some(function (r) { return !r.t.value.trim() || !Number(dg(r.a.value)); })) return er('Ada baris yang judul atau nominalnya masih kosong.');
-      busy(sv, true, 'Menyimpan...'); cn.disabled = go.disabled = add.disabled = true; m.textContent = '';
-      var n = 0, sum0 = 0, fail = '';
-      for (var i = 0; i < fill.length; i++) {
-        var r = fill[i], title = r.t.value.trim(), amt = Number(dg(r.a.value));
-        var q = { spent_on: d.value, category: guessCat(title, cats), amount: amt, method: me.value, note: title }; if (bs) q.branch_id = bs.value;
-        var res = await call('exp.save', q);
-        if (!res.ok) { if (res.error && res.error.code === 'AUTH') { oxClose(); goLogin(res.error.message); return; } fail = (res.error && res.error.message) || 'Gagal menyimpan.'; break; }
-        n++; sum0 += amt; rows.splice(rows.indexOf(r), 1); r.el.remove();   // yang sudah tersimpan dibuang dari form, supaya tidak dobel
-      }
-      busy(sv, false, 'Simpan'); cn.disabled = go.disabled = add.disabled = false;
-      var saved = n ? '✓ ' + n + ' pengeluaran (' + rp(sum0) + ') tersimpan.' : '';
-      if (!rows.length) addRow(false); sum();
-      if (fail) return er((saved ? saved + ' ' : '') + 'Sisanya belum: ' + fail + ' Cek "Lihat daftar" sebelum simpan ulang.');
-      m.className = 'msg ok'; m.textContent = saved; cn.textContent = 'Tutup';
-    };
-    ft.appendChild(go); ft.appendChild(cn); ft.appendChild(sv); bx.appendChild(ft);
-  };
-  window.addEventListener('dcscope', oxClose);
+  DC.keuMuat = function () { if (ov.classList.contains('on')) load(true); };
   DC.openKeuangan = function (tab) {
     K.tab = tab || (canReport() ? 'ringkas' : 'exp'); K.form = null; K.B = null; K.bf = null; K.rf = null; K.msg = ''; K.trash = false; K.cat = ''; K.delId = '';
     root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); load(false);

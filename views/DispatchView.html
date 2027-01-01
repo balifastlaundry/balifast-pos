@@ -384,7 +384,7 @@ dcModule('DispatchView', function () {
   // Kalau berubah, kirim sinyal 'dcrev' → daftar pesanan, papan dispatch, dan halaman kurir memuat ulang diam-diam.
   var REV = { last: null, busy: false };
   async function revTick() {
-    if (REV.busy || document.hidden || !state.user) return;
+    if (REV.busy || document.hidden || !state.user || state.user.role === 'produksi') return;
     REV.busy = true;
     try {
       var r = await call('dispatch.status', {}, { quiet: true });

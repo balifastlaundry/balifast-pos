@@ -59,7 +59,7 @@
 dcModule('BranchView', function () {
   var ov = mk('div'); ov.id = 'dcBrOv'; var root = mk('div'); root.id = 'dcBr'; ov.appendChild(root); document.body.appendChild(ov);
   var S = { sys: null, br: [], mine: '', users: [], lg: {}, wd: {}, wz: null, form: null, set: null, msg: '', msgOk: true };
-  var ROLE = { developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin', cs: 'Kasir', kurir: 'Kurir' };
+  var ROLE = { developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin', cs: 'Kasir', kurir: 'Kurir', produksi: 'Produksi' };
   function close() { ov.classList.remove('on'); }
   function fail(r, def) {
     if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return true; }

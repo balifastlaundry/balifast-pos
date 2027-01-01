@@ -1,0 +1,68 @@
+<style id="bfKry">
+#dcKr { position:fixed; inset:0; z-index:98; display:none; overflow:auto; background:rgba(15,38,64,.5); padding:14px 10px; } #dcKr.on { display:flex; } #dcKr .ntb { max-width:860px; }
+#dcKr ol { margin:12px 0; padding-left:20px; font-size:14.5px; line-height:1.6; } #dcKr .tb { overflow:auto; margin-top:12px; border:1px solid var(--line); border-radius:10px; max-height:52vh; } #dcKr table { width:100%; border-collapse:collapse; font-size:13.5px; } #dcKr th, #dcKr td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; } #dcKr th { position:sticky; top:0; background:#f3f6fb; font-weight:650; } #dcKr td.sl { color:#a52a24; white-space:normal; min-width:180px; } #dcKr td.ok { color:#17683f; }
+#dcKr code { font-size:14px; font-weight:700; } #btnKry { width:auto; margin-left:auto; margin-right:8px; }
+</style>
+<script>
+// Data karyawan dari Excel: unduh lembar isian, unggah yang sudah diisi, akun + gaji pokok dibuat sekaligus.
+dcModule('KaryawanView', function () {
+  var DC = window.DC = window.DC || {}, ov = mk('div'); ov.id = 'dcKr'; document.body.appendChild(ov);
+  var KOL = ['Nama lengkap', 'Nomor WA', 'Outlet', 'Posisi', 'Tanggal masuk', 'Gaji pokok'], PR = { admin: 'Admin', kurir: 'Kurir', produksi: 'Produksi' };
+  function btn(t, c, fn) { var b = mk('button', c || '', t); b.type = 'button'; b.onclick = fn; return b; }
+  function templat() {
+    var ol = (DC.branchList ? DC.branchList() : []).map(function (b) { return DC.bname(b.branch_id); });
+    DC.downloadBlob(DC.buildXlsx([{ name: 'Karyawan', header: true, widths: [28, 18, 26, 16, 16, 16], rows: [KOL, ['Contoh: Komang Budi', '081234567890', ol[0] || 'Outlet 1', 'Cuci', '2026-05-01', 2500000]] },
+      { name: 'Petunjuk', header: true, widths: [20, 80], rows: [['Kolom', 'Cara isi'], ['Nama lengkap', 'Wajib. Baris yang diawali "Contoh" tidak ikut dimasukkan.'], ['Nomor WA', 'Boleh kosong.'], ['Outlet', 'Wajib. Pilihan: ' + ol.join(', ') + '. Boleh ditulis Outlet 1, Outlet 2, dan seterusnya.'], ['Posisi', 'Wajib. Admin atau Kasir = akun Admin. Driver atau Kurir = akun Kurir. Selain itu (Cuci, Setrika, Packing) = akun Produksi.'], ['Tanggal masuk', 'Boleh kosong. Contoh 2026-05-01 atau 01/05/2026.'], ['Gaji pokok', 'Boleh kosong. Angka saja, per bulan. Masuk ke menu Gaji bulan ini.']] }]), 'data-karyawan-isian.xlsx');
+  }
+  // pembaca .xlsx sederhana: lembar pertama saja
+  async function baca(file) {
+    var u = new Uint8Array(await file.arrayBuffer()), v = new DataView(u.buffer), e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('Ini bukan file Excel .xlsx.');
+    var n = v.getUint16(e + 10, true), o = v.getUint32(e + 16, true), F = {}, td = new TextDecoder();
+    for (var i = 0; i < n; i++) { var nl = v.getUint16(o + 28, true); F[td.decode(u.subarray(o + 46, o + 46 + nl))] = { m: v.getUint16(o + 10, true), c: v.getUint32(o + 20, true), at: v.getUint32(o + 42, true) }; o += 46 + nl + v.getUint16(o + 30, true) + v.getUint16(o + 32, true); }
+    async function isi(nm) { var f = F[nm]; if (!f) return null; var s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), b = u.subarray(s, s + f.c); if (f.m === 8) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); return new DOMParser().parseFromString(td.decode(b), 'application/xml'); }
+    function tx(x) { return [].map.call(x.getElementsByTagNameNS('*', 't'), function (t) { return t.parentNode.localName === 'rPh' ? '' : t.textContent; }).join(''); }
+    var wb = await isi('xl/workbook.xml'), rl = await isi('xl/_rels/workbook.xml.rels'), ss = await isi('xl/sharedStrings.xml'), S = ss ? [].map.call(ss.getElementsByTagNameNS('*', 'si'), tx) : [];
+    if (!wb || !rl) throw new Error('File Excel ini tidak terbaca.'); var s0 = wb.getElementsByTagNameNS('*', 'sheet')[0], rid = s0.getAttribute('r:id') || s0.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'), tg = [].filter.call(rl.getElementsByTagNameNS('*', 'Relationship'), function (r) { return r.getAttribute('Id') === rid; })[0].getAttribute('Target');
+    var sh = await isi(tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg); return [].map.call(sh.getElementsByTagNameNS('*', 'row'), function (r) { var a = []; [].forEach.call(r.getElementsByTagNameNS('*', 'c'), function (c, k) { var rf = (c.getAttribute('r') || '').replace(/\d/g, ''), ix = rf ? rf.split('').reduce(function (z, h) { return z * 26 + h.charCodeAt(0) - 64; }, 0) - 1 : k, t = c.getAttribute('t'), w = c.getElementsByTagNameNS('*', 'v')[0]; a[ix] = t === 'inlineStr' ? tx(c) : !w ? '' : t === 's' ? S[Number(w.textContent)] || '' : t === 'str' || t === 'b' || t === 'e' ? w.textContent : Number(w.textContent); }); return Array.from(a, function (z) { return z === undefined ? '' : z; }); });
+  }
+  function tgl(x) { if (x === '') return ''; if (typeof x === 'number') return x > 20000 && x < 80000 ? new Date(Math.round((x - 25569) * 86400000)).toISOString().slice(0, 10) : 'x'; var s = String(x).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), d = m ? [m[1], m[2], m[3]] : (m = s.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/)) ? [m[3], m[2], m[1]] : null; if (!s) return ''; if (!d || +d[1] < 1 || +d[1] > 12 || +d[2] < 1 || +d[2] > 31) return 'x'; return d[0] + '-' + ('0' + d[1]).slice(-2) + '-' + ('0' + d[2]).slice(-2); }
+  function susun(R) {
+    var RX = { name: /nama/i, wa: /(wa|whatsapp|hp|telp|telepon|nomor)/i, branch: /(outlet|cabang)/i, position: /(posisi|jabatan|bagian)/i, joined: /(masuk|mulai|tanggal)/i, base: /(gaji|pokok)/i }, h = -1, K = {};
+    for (var i = 0; i < Math.min(R.length, 10) && h < 0; i++) { K = {}; R[i].forEach(function (c, j) { Object.keys(RX).some(function (k) { if (K[k] === undefined && RX[k].test(String(c))) { K[k] = j; return true; } }); }); if (K.name !== undefined && K.branch !== undefined && K.position !== undefined) h = i; }
+    if (h < 0) throw new Error('Kolom Nama, Outlet, dan Posisi tidak ketemu. Pakai lembar isian dari sini.');
+    return R.slice(h + 1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }) && !/^\s*contoh/i.test(String(r[K.name] || '')); }).map(function (r) { function g(k) { var z = K[k] === undefined ? '' : r[K[k]]; return z === undefined ? '' : z; } var w = g('wa'), b = g('base'); return { name: String(g('name')), wa: typeof w === 'number' ? w.toFixed(0) : String(w), branch: String(g('branch')), position: String(g('position')), joined: tgl(g('joined')), base: typeof b === 'number' ? String(Math.round(b)) : String(b).replace(/,00$/, '') }; });
+  }
+  function kotak(j) { ov.textContent = ''; var b = mk('div', 'ntb'); b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', j); b.appendChild(mk('h3', '', j)); ov.appendChild(b); ov.classList.add('on'); ov.scrollTop = 0; return b; }
+  function tutup() { ov.classList.remove('on'); ov.textContent = ''; }
+  function tabel(b, kol, rows) { var w = mk('div', 'tb'), t = mk('table'), tr = mk('tr'); kol.forEach(function (k) { tr.appendChild(mk('th', '', k)); }); var th = mk('thead'); th.appendChild(tr); t.appendChild(th); var tb = mk('tbody'); rows.forEach(function (r) { var x = mk('tr'); r.forEach(function (c) { var d = mk('td', c && c.c || ''); if (c && c.code) d.appendChild(mk('code', '', c.code)); else d.textContent = c && c.t !== undefined ? c.t : c; x.appendChild(d); }); tb.appendChild(x); }); t.appendChild(tb); w.appendChild(t); b.appendChild(w); }
+  function awal(salah) {
+    var b = kotak('Masukkan data karyawan'), o = mk('ol'); ['Unduh lembar isian, lalu isi atau kirim ke outlet.', 'Unggah lagi file yang sudah diisi.', 'Cek daftarnya, lalu buat akunnya sekaligus.'].forEach(function (t) { o.appendChild(mk('li', '', t)); }); b.appendChild(o);
+    var i = mk('input'), rw = mk('div', 'rw'); i.type = 'file'; i.id = 'krFile'; i.accept = '.xlsx'; i.style.display = 'none'; rw.appendChild(btn('Unduh lembar isian', 'ghost', templat)); rw.appendChild(btn('Unggah yang sudah diisi', '', function () { i.click(); })); b.appendChild(rw); b.appendChild(i);
+    var er = mk('div', 'er', salah || ''); er.setAttribute('role', 'alert'); b.appendChild(er); var ak = mk('div', 'ak'); ak.appendChild(btn('Tutup', 'ghost', tutup)); b.appendChild(ak);
+    i.onchange = async function () {
+      var f = i.files[0]; i.value = ''; if (!f) return; er.textContent = ''; var L; try { L = susun(await baca(f)); } catch (e) { er.textContent = /[a-z]{3}/i.test(e.message || '') && !/undefined|null|not /i.test(e.message) ? e.message : 'File Excel ini tidak terbaca. Simpan ulang sebagai .xlsx lalu coba lagi.'; return; }
+      if (!L.length) { er.textContent = 'Belum ada nama yang diisi.'; return; } if (L.length > 300) { er.textContent = 'Maksimal 300 karyawan sekali unggah.'; return; }
+      var r = await call('emp.import', { rows: L, dry: '1' }); if (!r.ok) { er.textContent = r.error.message; return; } cek(L, r.data.rows);
+    };
+  }
+  function cek(L, H) {
+    var ok = H.filter(function (x) { return !x.error; }).length, b = kotak('Cek dulu: ' + ok + ' dari ' + H.length + ' siap'); b.appendChild(mk('div', 'mut', ok < H.length ? 'Yang merah dilewati. Perbaiki di file lalu unggah lagi, yang sudah punya akun tidak akan dobel.' : 'Semua data terbaca.'));
+    tabel(b, ['Nama', 'Outlet', 'Posisi', 'Akun', 'WA', 'Masuk', 'Gaji pokok', 'Keterangan'], H.map(function (x) { return [x.name, x.outlet || '', x.position, PR[x.role] || '', x.wa, x.joined === 'x' ? '?' : x.joined, Number(x.base) ? 'Rp ' + Number(x.base).toLocaleString('id-ID') : '', x.error ? { t: x.error, c: 'sl' } : { t: 'Siap', c: 'ok' }]; }));
+    var er = mk('div', 'er'), ak = mk('div', 'ak'), sv = btn('Buat ' + ok + ' akun', '', jalan); sv.id = 'krBuat'; sv.disabled = !ok; b.appendChild(er); ak.appendChild(btn('Kembali', 'ghost', function () { awal(); })); ak.appendChild(sv); b.appendChild(ak);
+    async function jalan() {
+      var A = L.filter(function (x, i) { return !H[i].error; }), jadi = [], gagal = []; [].forEach.call(ak.children, function (c) { c.disabled = true; });
+      for (var i = 0; i < A.length; i += 3) { sv.textContent = 'Membuat ' + Math.min(i + 3, A.length) + ' dari ' + A.length + '...'; var q = A.slice(i, i + 3), r = await call('emp.import', { rows: q }, { quiet: true }); if (!r.ok) { q.forEach(function (x) { gagal.push([x.name, r.error.message]); }); if (r.error.code === 'AUTH' || r.error.code === 'NETWORK') { A.slice(i + 3).forEach(function (x) { gagal.push([x.name, 'Belum diproses.']); }); break; } } else r.data.rows.forEach(function (x) { if (x.error) gagal.push([x.name, x.error]); else jadi.push(x); }); }
+      hasil(jadi, gagal);
+    }
+  }
+  function hasil(J, G) {
+    var b = kotak(J.length + ' akun dibuat'), turun = !J.length; b.appendChild(mk('div', 'mut', J.length ? 'Password ini hanya tampil sekali. Unduh sekarang, lalu bagikan ke orangnya masing-masing. Mereka wajib menggantinya saat pertama masuk.' : 'Tidak ada akun yang dibuat.'));
+    if (J.length) tabel(b, ['Nama', 'Outlet', 'Akun', 'Username', 'Password sementara'], J.map(function (x) { return [x.name, x.outlet, PR[x.role], { code: x.username }, { code: x.temp_password }]; })); if (G.length) tabel(b, ['Belum masuk', 'Sebabnya'], G.map(function (x) { return [x[0], { t: x[1], c: 'sl' }]; }));
+    var ak = mk('div', 'ak'); ak.appendChild(btn('Selesai', 'ghost', async function () { if (!turun && !await modalAsk({ title: 'Password belum diunduh', text: 'Setelah ditutup, password ini tidak bisa dilihat lagi dan harus di-reset satu per satu.', buttons: [{ label: 'Tutup saja', value: 1 }] })) return; tutup(); $('btnUsers').click(); }));
+    if (J.length) ak.appendChild(btn('Unduh daftar akun', '', function () { DC.downloadBlob(DC.buildXlsx([{ name: 'Akun karyawan', header: true, widths: [28, 26, 12, 20, 22, 18], rows: [['Nama', 'Outlet', 'Akun', 'Username', 'Password sementara', 'Nomor WA']].concat(J.map(function (x) { return [x.name, x.outlet, PR[x.role], x.username, x.temp_password, x.wa]; })) }]), 'akun-karyawan.xlsx'); turun = true; })); b.appendChild(ak);
+  }
+  DC.openKaryawan = function () { awal(); };
+  var ad = $('btnAddUser'), bt = btn('Masukkan dari Excel', 'sm ghost', DC.openKaryawan); bt.id = 'btnKry'; ad.parentNode.insertBefore(bt, ad);
+  function sel() { bt.classList.toggle('hidden', ['owner', 'developer', 'manager'].indexOf(DC.realRole ? DC.realRole() : '') < 0); } new MutationObserver(sel).observe(ad, { attributes: true, attributeFilter: ['class'] }); sel();
+});
+</script>

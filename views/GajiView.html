@@ -233,6 +233,7 @@ dcModule('GajiView', function () {
     var br = mk('select'); (DC.branchList ? DC.branchList() : []).forEach(function (b) { var o = mk('option', '', DC.bname(b.branch_id)); o.value = b.branch_id; br.appendChild(o); }); var ou = mk('option', '', 'Umum (bukan satu outlet, mis. tim kantor)'); ou.value = ''; br.appendChild(ou);
     br.value = f.branch_id === undefined ? (DC.scopeAll && DC.scopeAll() ? (br.options[0] || {}).value : DC.curBranch()) : f.branch_id; lab('Outlet', br);
     var I = {}, t1 = two(), t2 = two(); [['base', 'Gaji pokok (Rp)', t1], ['bonus', 'Bonus (Rp)', t1], ['overtime', 'Lembur (Rp)', t2], ['deduction', 'Potongan (Rp)', t2]].forEach(function (x) { var i = mk('input'); i.inputMode = 'numeric'; i.placeholder = '0'; i.value = Number(f[x[0]]) ? nf(f[x[0]]) : ''; i.oninput = function () { i.value = nf(i.value); tot(); }; I[x[0]] = lab(x[1], i, x[2]); });
+    var lv = mk('input'); lv.inputMode = 'decimal'; lv.placeholder = '0'; lv.maxLength = 4; lv.value = Number(f.leave_days) ? String(f.leave_days).replace('.', ',') : ''; lab('Ijin (hari)', lv); c.appendChild(mk('div', 'sub', (Number(f.absent_seen) ? 'Tim hari ini mencatat ' + f.absent_seen + ' hari tidak masuk bulan ini. ' : '') + 'Hari ijin hanya dicatat. Kalau gajinya dipotong, isi di Potongan.'));
     var ts = mk('div', 'big'); ts.style.marginTop = '12px'; ts.appendChild(mk('span', '', 'Total diterima')); var tv = mk('b'); ts.appendChild(tv); c.appendChild(ts);
     function tot() { var v = Number(dg(I.base.value)) + Number(dg(I.bonus.value)) + Number(dg(I.overtime.value)) - Number(dg(I.deduction.value)); tv.textContent = (v < 0 ? '-' : '') + rp(Math.abs(v)); tv.style.color = v < 0 ? '#a52a24' : ''; } tot();
     var pl = mk('label', 'gjck'), pc = mk('input'); pc.type = 'checkbox'; pc.checked = !!f.paid; pl.appendChild(pc); pl.appendChild(document.createTextNode('Sudah dibayar')); c.appendChild(pl);
@@ -243,7 +244,7 @@ dcModule('GajiView', function () {
     bt.onclick = function () { G.form = null; paint(); };
     sv.onclick = async function () {
       m.textContent = ''; busy(sv, true, 'Menyimpan...');
-      var q = { month: G.m, branch_id: br.value, name: nm.value, position: ps.value, note: nt.value, paid: pc.checked ? 'true' : 'false', paid_on: pc.checked ? pd.value : '', method: pm.value }; Object.keys(I).forEach(function (k) { q[k] = dg(I[k].value); }); if (f.pay_id) q.pay_id = f.pay_id;
+      var q = { month: G.m, branch_id: br.value, name: nm.value, position: ps.value, note: nt.value, leave_days: lv.value.trim() || '0', paid: pc.checked ? 'true' : 'false', paid_on: pc.checked ? pd.value : '', method: pm.value }; Object.keys(I).forEach(function (k) { q[k] = dg(I[k].value); }); if (f.pay_id) q.pay_id = f.pay_id;
       var r = await call('pay.save', q); busy(sv, false, 'Simpan'); if (!r.ok) { st.er(r.error.message); return; }
       G.form = null; say('Gaji ' + nm.value.trim() + ' tersimpan.'); await load(true);
     };
@@ -274,7 +275,7 @@ dcModule('GajiView', function () {
       var g = mk('div', 'grid'); H.appendChild(g);
       l.forEach(function (x) {
         var c = mk('div', 'card gjp'), h2 = mk('div', 'big'), nm = mk('span', 'gjn', x.name); if (x.position) nm.appendChild(mk('small', '', x.position)); h2.appendChild(nm); h2.appendChild(mk('b', '', rp(x.total))); c.appendChild(h2);
-        var d = ['Pokok ' + rp(x.base)]; if (Number(x.bonus)) d.push('bonus ' + rp(x.bonus)); if (Number(x.overtime)) d.push('lembur ' + rp(x.overtime)); if (Number(x.deduction)) d.push('potongan ' + rp(x.deduction)); c.appendChild(mk('div', 'mut', d.join(', '))); if (x.note) c.appendChild(mk('div', 'mut', x.note));
+        var d = ['Pokok ' + rp(x.base)]; if (Number(x.bonus)) d.push('bonus ' + rp(x.bonus)); if (Number(x.overtime)) d.push('lembur ' + rp(x.overtime)); if (Number(x.deduction)) d.push('potongan ' + rp(x.deduction)); if (Number(x.leave_days)) d.push('ijin ' + String(x.leave_days).replace('.', ',') + ' hari'); c.appendChild(mk('div', 'mut', d.join(', '))); if (x.note) c.appendChild(mk('div', 'mut', x.note));
         var ps = mk('div', ''); ps.style.marginTop = '8px'; ps.appendChild(mk('span', 'pill ' + (x.paid ? 'gjok' : 'gjno'), x.paid ? 'Dibayar ' + tgl(x.paid_on) : 'Belum dibayar')); c.appendChild(ps); var r = mk('div', 'gjact');
         function b2(t, fn) { var b = mk('button', 'sv sm gh', t); b.type = 'button'; b.onclick = function () { fn(b); }; r.appendChild(b); }
         b2(x.paid ? 'Batal dibayar' : 'Tandai dibayar', function (b) { busy(b, true); act(x.paid ? 'unpaid' : 'paid', { ids: [x.pay_id] }, function () { return x.name + (x.paid ? ' ditandai belum dibayar.' : ' ditandai sudah dibayar.'); }); });
