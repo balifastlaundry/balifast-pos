@@ -304,7 +304,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
 
 <script>
   var KEY = 'dc_token';
-  var ROLE = { developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir' };
+  var ROLE = { developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir', produksi: 'Produksi' };
   // M1: Developer & Manager memakai tampilan Owner (server tetap membatasi); peran asli di real_role
   function uiUser(u) { if (u && !u.real_role) { u.real_role = u.role; if (u.role === 'developer' || u.role === 'manager') u.role = 'owner'; } return u; }
   (window.DC = window.DC || {}).realRole = function () { return state.user ? (state.user.real_role || state.user.role) : ''; };
@@ -491,11 +491,12 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
     var NET = { ok: false, error: { code: 'NETWORK', message: 'Gagal terhubung ke server. Coba lagi.' } };
     if (!window.DC_SB_URL || !window.DC_SB_KEY) { if (!quiet) busyOff(); return Promise.resolve({ ok: false, error: { code: 'CONFIG', message: 'Alamat server belum diisi di config.js.' } }); }
     var isAi = action === 'ai.parse' || action === 'ai.bot';     // ai.bot = halaman Coba bot, fungsi yang sama
+    var isNt = action === 'nota.up' || action === 'nota.url';       // foto nota, lewat fungsi nota
     var isTg = /^tg\.(kirim|foto|sambung|cek)$/.test(action);     // chat pelanggan Telegram, lewat fungsi tg-order
     function once() {
-      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, isAi ? 120000 : 60000);
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, isAi || isNt ? 120000 : 60000);
       var K = window.DC_SB_KEY, hd = { 'Content-Type': 'application/json', apikey: K }; if (!/^sb_/.test(K)) hd.Authorization = 'Bearer ' + K;
-      return fetch(window.DC_SB_URL + (isAi ? '/functions/v1/ai-parse' : isTg ? '/functions/v1/tg-order' : '/rest/v1/rpc/api'), { method: 'POST', headers: hd, body: JSON.stringify(isAi || isTg ? Object.assign({ token: state.token || '' }, payload || {}, isTg ? { mode: action.slice(3) } : action === 'ai.bot' ? { mode: 'coba_bot' } : {}) : { token: state.token || null, action: action, payload: payload || {} }), signal: ctl.signal, credentials: 'omit' })
+      return fetch(window.DC_SB_URL + (isAi ? '/functions/v1/ai-parse' : isNt ? '/functions/v1/nota' : isTg ? '/functions/v1/tg-order' : '/rest/v1/rpc/api'), { method: 'POST', headers: hd, body: JSON.stringify(isAi || isTg ? Object.assign({ token: state.token || '' }, payload || {}, isTg ? { mode: action.slice(3) } : action === 'ai.bot' ? { mode: 'coba_bot' } : {}) : { token: state.token || null, action: action, payload: payload || {} }), signal: ctl.signal, credentials: 'omit' })
         .then(function (res) { return res.json(); })
         .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
     }
@@ -645,9 +646,10 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
       var top = mk('div', 'utop');
       var left = mk('div');
       left.appendChild(mk('strong', '', u.full_name));
+      if (u.position) left.appendChild(mk('div', 'muted', u.position + (u.joined ? ', masuk ' + u.joined.split('-').reverse().join('/') : '')));
       left.appendChild(mk('div', 'muted', '@' + u.username + (u.whatsapp ? ' · ' + u.whatsapp : '')));
       if (u.role === 'manager' && u.branch_ids && u.branch_ids.length) left.appendChild(mk('div', 'muted', 'Cabang: semua outlet'));
-      else if ((u.role === 'admin' || u.role === 'kurir' || u.role === 'cs') && u.branch_id) left.appendChild(mk('div', 'muted', 'Cabang: ' + (u.branch_name || u.branch_id)));
+      else if ((u.role === 'admin' || u.role === 'kurir' || u.role === 'produksi' || u.role === 'cs') && u.branch_id) left.appendChild(mk('div', 'muted', 'Cabang: ' + (u.branch_name || u.branch_id)));
       var right = mk('div');
       right.appendChild(mk('span', 'pill', ROLE[u.role] || u.role));
       right.appendChild(mk('span', 'pill ' + (u.is_active ? 'ok' : 'bad'), u.is_active ? 'Aktif' : 'Nonaktif'));
@@ -680,7 +682,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
     $('fRoleWrap').classList.toggle('hidden', mode !== 'create');
     var sel = $('fRole'); sel.textContent = '';
     var rr = window.DC.realRole();
-    (rr === 'developer' ? ['kurir', 'admin', 'manager', 'owner'] : rr === 'owner' ? ['kurir', 'admin', 'manager'] : ['kurir', 'admin']).forEach(function (r) {
+    (rr === 'developer' ? ['produksi', 'kurir', 'admin', 'manager', 'owner'] : rr === 'owner' ? ['produksi', 'kurir', 'admin', 'manager'] : ['produksi', 'kurir', 'admin']).forEach(function (r) {
       var o = document.createElement('option'); o.value = r; o.textContent = ROLE[r]; sel.appendChild(o);
     });
     sel.onchange = function () { paintBr(); };
@@ -697,13 +699,13 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
   var brAll = [];
   async function loadBr() { if (brAll.length) return; var r = await call('branch.list', {}, { quiet: true }); if (r.ok) brAll = r.data.branches || []; }
   function brName(id) { for (var i = 0; i < brAll.length; i++) if (brAll[i].branch_id === id) return brAll[i].name; return id; }
-  function rank(r) { return { developer: 5, owner: 4, manager: 3, admin: 2, cs: 2, kurir: 1 }[r] || 0; }
+  function rank(r) { return { developer: 5, owner: 4, manager: 3, admin: 2, cs: 2, kurir: 1, produksi: 1 }[r] || 0; }
   function canManageUsers() { var rr = window.DC && DC.realRole ? DC.realRole() : state.user.role; return rr === 'developer' || rr === 'owner' || rr === 'manager'; }
   function formRole() { return form.mode === 'create' ? $('fRole').value : form.role; }
   async function paintBr() {
     var rr = window.DC.realRole(), can = rr === 'owner' || rr === 'developer';
     var role = formRole();
-    var one = role === 'admin' || role === 'kurir' || role === 'cs';
+    var one = role === 'admin' || role === 'kurir' || role === 'produksi' || role === 'cs';
     $('fBr1Wrap').classList.toggle('hidden', !one);
     var show_ = can && role === 'manager';
     $('fBrWrap').classList.toggle('hidden', !show_);
@@ -724,7 +726,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
     var b = this; $('msgForm').textContent = '';
     busy(b, true, 'Menyimpan...');
     var r, role = formRole(), rr = window.DC.realRole(), q = { full_name: $('fName').value, whatsapp: $('fWa').value };
-    if (role === 'admin' || role === 'kurir' || role === 'cs') {
+    if (role === 'admin' || role === 'kurir' || role === 'produksi' || role === 'cs') {
       if (!$('fBr1').value) { busy(b, false, 'Simpan'); $('msgForm').textContent = 'Pilih cabang tempat akun ini bekerja.'; return; }
       q.branch_id = $('fBr1').value;
     } else if (role === 'manager' && (rr === 'owner' || rr === 'developer')) {
@@ -864,7 +866,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20270102-BF35';
+  var CLIENT_BUILD = '20270102-BF36';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -913,9 +915,9 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
 <script>
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
-  var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView', 'RamaiView', 'TimView', 'RapiView'];
-  var V = window.DC_BUILD || '20270102-BF35';
-  window.DC_BUILD_ID = '20270102-BF35';
+  var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView', 'RamaiView', 'TimView', 'NotaView', 'KaryawanView', 'RapiView'];
+  var V = window.DC_BUILD || '20270102-BF36';
+  window.DC_BUILD_ID = '20270102-BF36';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
@@ -935,6 +937,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
 
 var LOG_LABELS_ = {
   'dispatch.auto': 'Tugas kurir dibagi otomatis', 'dispatch.assign': 'Kurir ditugaskan', 'dispatch.claim': 'Kurir mengambil tugas', 'dispatch.advance': 'Kurir menyelesaikan langkah', 'dispatch.cancel': 'Tugas kurir dibatalkan', 'dispatch.decline': 'Kurir tidak bisa ambil', 'dispatch.release': 'Tugas dilepas kurir', 'dispatch.reschedule': 'Tugas dijadwal ulang', 'dispatch.absent': 'Pelanggan tidak ada', 'dispatch.toggle': 'Dispatch dinyalakan/dimatikan', 'dispatch.config': 'Setelan dispatch diubah', 'dispatch.smart': 'Setelan pembagian tugas diubah', 'dispatch.zone': 'Zona diubah', 'dispatch.zone_area': 'Bentuk zona diubah', 'dispatch.zone_delete': 'Zona dihapus', 'dispatch.courier': 'Data kurir diubah', 'dispatch.courierBranches': 'Cabang kurir diubah', 'dispatch.salary': 'Gaji pokok kurir diubah', 'dispatch.cash': 'Kurir mencatat pembayaran', 'dispatch.cashConfirm': 'Setoran kurir dikonfirmasi',
+  'expense.reimb': 'Uang pribadi sudah diganti', 'expense.reimbUndo': 'Tanda sudah diganti dibatalkan',
   'tim.move': 'Karyawan dipindah outlet', 'tim.end': 'Karyawan kembali ke outlet asal', 'tim.absent': 'Karyawan tidak masuk', 'tim.present': 'Tanda tidak masuk dihapus', 'tim.add': 'Nama karyawan ditambah', 'tim.remove': 'Nama karyawan dihapus',
   'busy.set': 'Tombol outlet ramai diubah', 'expense.create': 'Pengeluaran dicatat', 'expense.update': 'Pengeluaran diubah', 'expense.delete': 'Pengeluaran dihapus', 'expense.restore': 'Pengeluaran dipulihkan', 'expense.recCreate': 'Pengeluaran rutin dibuat', 'expense.recUpdate': 'Pengeluaran rutin diubah', 'expense.recDelete': 'Pengeluaran rutin dihapus', 'expense.recurring': 'Pengeluaran rutin dicatat otomatis', 'pay.create': 'Gaji ditambah', 'pay.update': 'Gaji diubah', 'pay.delete': 'Gaji dihapus', 'pay.paid': 'Gaji ditandai dibayar', 'pay.unpaid': 'Gaji ditandai belum dibayar', 'pay.copy': 'Gaji disalin dari bulan lalu',
   'ads.save': 'Biaya iklan diisi', 'lead.create': 'Chat masuk dicatat', 'lead.update': 'Chat masuk diubah', 'lead.delete': 'Chat masuk dihapus', 'order.package': 'Paket pesanan diganti', 'order.setLoc': 'Titik lokasi diatur', 'order.moveBranch': 'Pesanan dipindah outlet', 'order.purge': 'Pesanan dihapus permanen', 'payment.pending': 'Menunggu transfer', 'closing.correct': 'Closing dikoreksi', 'settings.update': 'Pengaturan diubah', 'package.create': 'Paket baru', 'package.update': 'Paket diubah', 'user.setBranch': 'Cabang akun diubah', 'user.setBranches': 'Cabang akun diubah', 'dev.setting': 'Setelan developer diubah', 'backup.server': 'Cadangan dibuat', 'backup.restore': 'Data dipulihkan', 'branch.settings': 'Setelan cabang diubah', 'asset.save': 'Gambar disimpan',
@@ -950,7 +953,7 @@ var LOG_LABELS_ = {
   'user.activate': 'Akun diaktifkan', 'user.deactivate': 'Akun dinonaktifkan', 'order.import': 'Impor dari aplikasi lama', 'order.import_sync': 'Sinkron dari aplikasi lama'
 };
 var LOG_PAY_ = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
-var LOG_ROLE_ = { owner: 'Owner', admin: 'Admin', cs: 'CS', kurir: 'Kurir' };
+var LOG_ROLE_ = { owner: 'Owner', admin: 'Admin', cs: 'CS', kurir: 'Kurir', produksi: 'Produksi' };
 
 function pickKey_(row, names) {
   for (let i = 0; i < names.length; i++) if (row[names[i]] !== undefined && row[names[i]] !== '') return row[names[i]];
