@@ -125,7 +125,7 @@ dcModule('ExportView', function () {
   // jenis: text | int | rp | kg | d (tanggal) | dt (tanggal + jam) | x (rasio) | st (status berwarna)
   var X = { nf: [], font: [], fill: [], xf: [], map: {} };
   function put(a, v, base) { var i = a.indexOf(v); if (i < 0) { a.push(v); i = a.length - 1; } return base + i; }
-  var FMT = { rp: '"Rp" #,##0;[Red]\\-"Rp" #,##0;"-"', int: '#,##0;\\-#,##0;"-"', kg: '#,##0.0##;\\-#,##0.0##;"-"', d: '[$-421]dd mmm yyyy', dt: '[$-421]dd mmm yyyy hh:mm', x: '0.0"x"', text: '@' };
+  var FMT = { rp: '"Rp" #,##0;[Red]\\-"Rp" #,##0;"-"', int: '#,##0;\\-#,##0;"-"', kg: '#,##0.0##;\\-#,##0.0##;"-"', d: '[$-421]dd mmm yyyy', dt: '[$-421]dd mmm yyyy hh:mm', x: '0.0"x"', rpn: '"Rp" #,##0;\\-"Rp" #,##0;"-"', pct: '0.0%;[Red]\\-0.0%;"-"', text: '@' };
   function sty(o) {
     var k = JSON.stringify(o); if (X.map[k]) return X.map[k];
     var nf = o.t ? put(X.nf, FMT[o.t] || '@', 165) : 0;
@@ -134,17 +134,19 @@ dcModule('ExportView', function () {
     X.xf.push('<xf numFmtId="' + nf + '" fontId="' + ft + '" fillId="' + fl + '" borderId="' + (o.bd || 0) + '" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="' + (o.va || 'top') + '" horizontal="' + (o.a || 'left') + '"' + (o.nd ? '' : ' indent="1"') + (o.w ? ' wrapText="1"' : '') + '/></xf>');
     return (X.map[k] = 4 + X.xf.length);
   }
-  var NUMT = { rp: 1, int: 1, kg: 1, x: 1 }, STC = { 'Lunas': ['0F6B3C', 'DDF3E6'], 'Selesai': ['0F6B3C', 'DDF3E6'], 'Dibatalkan': ['A52A24', 'FBE3E0'] };
+  var NUMT = { rp: 1, int: 1, kg: 1, x: 1, pct: 1, rpn: 1 }, STC = { 'Lunas': ['0F6B3C', 'DDF3E6'], 'Sudah dibayar': ['0F6B3C', 'DDF3E6'], 'Selesai': ['0F6B3C', 'DDF3E6'], 'Dibatalkan': ['A52A24', 'FBE3E0'] };
   function stColor(v) { if (Array.isArray(STC[v])) return STC[v]; return /belum|menunggu|lewat/i.test(v) ? ['8A4B08', 'FFF1C9'] : null; }
   function daySer(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 + 25569 : null; }
-  function shown(v, t) { if (v === null || v === undefined || v === '') return ''; if (t === 'rp') return 'Rp ' + Math.round(Number(v)).toLocaleString('id-ID'); if (t === 'd') return '00 Mmm 0000'; if (t === 'dt') return '00 Mmm 0000 00:00'; return String(v).split('\n').reduce(function (a, l) { return l.length > a.length ? l : a; }, ''); }
+  function val(v) { return v && typeof v === 'object' ? v.v : v; }
+  function shown(v, t) { if (v && typeof v === 'object') v = v.v; if (t === 'pct') return '-100.0%'; if (v === null || v === undefined || v === '') return ''; if (t === 'rp') return 'Rp ' + Math.round(Number(v)).toLocaleString('id-ID'); if (t === 'd') return '00 Mmm 0000'; if (t === 'dt') return '00 Mmm 0000 00:00'; return String(v).split('\n').reduce(function (a, l) { return l.length > a.length ? l : a; }, ''); }
   function richCell(ref, v, t, o) {
-    var st = Object.assign({}, o, { t: t === 'st' ? 'text' : t }), n = null;
+    var st = Object.assign({}, o, { t: t === 'st' ? 'text' : t }), n = null, fx = '';
+    if (v && typeof v === 'object') { fx = '<f>' + esc(v.f) + '</f>'; v = v.v; }
     if (NUMT[t]) st.a = 'right';
     if (v === null || v === undefined || v === '') return '<c r="' + ref + '" s="' + sty(st) + '"/>';
     if (t === 'st') { var sc = stColor(String(v)); if (sc) { st.c = sc[0]; st.f = sc[1]; st.b = 1; } }
     if (NUMT[t] && !isNaN(Number(v))) n = Number(v); else if (t === 'dt') n = serial(v); else if (t === 'd') n = daySer(v);
-    if (n !== null) return '<c r="' + ref + '" s="' + sty(st) + '"><v>' + n + '</v></c>';
+    if (n !== null) return '<c r="' + ref + '" s="' + sty(st) + '">' + fx + '<v>' + n + '</v></c>';
     if (NUMT[t]) { st.t = 'text'; st.i = 1; st.c = '8A4B08'; }
     return textCell(ref, v, sty(st));
   }
@@ -156,7 +158,7 @@ dcModule('ExportView', function () {
     var span = 1; sh.blocks.forEach(function (b) { span = Math.max(span, b.kv ? 2 : b.cols.length); });
     sh.blocks.forEach(function (b) {
       if (b.kv) b.kv.forEach(function (k) { need(0, String(k[0]).length); need(1, shown(k[1], k[2] || 'text').length); });
-      else b.cols.forEach(function (c, i) { need(i, String(c[0]).length + 2); b.rows.forEach(function (r) { need(i, shown(r[i], c[1]).length); }); if (c[2]) need(i, shown(b.rows.reduce(function (a, r) { return a + Number(r[i] || 0); }, 0), c[1]).length + 1); });
+      else b.cols.forEach(function (c, i) { need(i, String(c[0]).length + 2); b.rows.forEach(function (r) { need(i, shown(r[i], c[1]).length); }); if (c[2]) need(i, shown(b.rows.reduce(function (a, r) { return a + Number(val(r[i]) || 0); }, 0), c[1]).length + 1); });
     });
     row([textCell('A1', sh.title || sh.name, sty({ b: 1, sz: 16, c: '1F3A7A', va: 'center', nd: 1 }))], 26);
     (sh.sub || []).forEach(function (t) { row([textCell('A' + (rn + 1), t, sty({ c: '5B6B86', nd: 1 }))]); });
@@ -166,17 +168,19 @@ dcModule('ExportView', function () {
       if (b.kv) { b.kv.forEach(function (k) { var o = { bd: 1, b: k[3] ? 1 : 0, f: k[3] ? 'E6EFFD' : 0, w: 1 }, r = rn + 1; row([richCell('A' + r, k[0], 'text', o), richCell('B' + r, k[1], k[2] || 'text', Object.assign({}, o, { a: 'right' }))]); }); return; }
       var h = rn + 1; row(b.cols.map(function (c, i) { return textCell(colName(i) + h, c[0], sty({ b: 1, c: 'FFFFFF', f: '1F3A7A', w: 1, va: 'center', a: NUMT[c[1]] ? 'right' : 'left' })); }), b.cols.some(function (c, i) { return String(c[0]).length + 2 > W[i]; }) ? 34 : 24);
       b.rows.forEach(function (r, k) {
-        var q = rn + 1, lines = 1, f = k % 2 ? 'F5F9FF' : 0;
+        // r._s: 'h' judul bagian, 's' subtotal, 'n' hasil akhir; r._t: jenis angka khusus baris ini; sel { f: fungsi(kolom, baris judul tabel) atau teks, v } = rumus
+        var q = rn + 1, lines = 1, f = r._s === 'h' ? 'DCE8FB' : r._s === 's' ? 'EEF4FF' : r._s === 'n' ? '1F3A7A' : r._s === '' ? 0 : k % 2 ? 'F5F9FF' : 0;
+        var bs = { bd: 1, w: 1, f: f }; if (r._s) { bs.b = 1; bs.va = 'center'; bs.c = r._s === 'n' ? 'FFFFFF' : '1F3A7A'; }
         b.cols.forEach(function (c, i) { var t = c[1] === 'text' || c[1] === 'st' ? String(r[i] == null ? '' : r[i]) : ''; lines = Math.max(lines, t.split('\n').reduce(function (a, l) { return a + Math.max(1, Math.ceil(l.length / (W[i] - 3))); }, 0)); });
-        row(b.cols.map(function (c, i) { return richCell(colName(i) + q, r[i], c[1], { bd: 1, w: 1, f: f }); }), Math.min(200, 16 * lines + 3));
+        row(b.cols.map(function (c, i) { var v = r[i]; if (v && typeof v.f === 'function') v = { f: v.f(colName(i), h), v: v.v }; return richCell(colName(i) + q, v, r._t && i ? r._t : c[1], bs); }), Math.min(200, 16 * lines + (r._s ? 7 : 3)));
       });
       var last = rn;
-      if (b.freeze) { fz = h; fzc = b.freeze; hdRow = h; if (b.rows.length > 1) flt = 'A' + h + ':' + colName(b.cols.length - 1) + last; }
+      if (b.freeze) { fz = h; fzc = b.freeze; hdRow = h; if (b.rows.length > 1 && !b.nofilter) flt = 'A' + h + ':' + colName(b.cols.length - 1) + last; }
       if (b.rows.length > 1 && b.cols.some(function (c) { return c[2]; })) {
         var z = rn + 1; row(b.cols.map(function (c, i) {
           var o = { b: 1, f: 'E6EFFD', bd: 2, c: '1F3A7A', va: 'center' };
           if (!c[2]) return i ? '<c r="' + colName(i) + z + '" s="' + sty(o) + '"/>' : textCell('A' + z, 'TOTAL', sty(o));
-          var sm = b.rows.reduce(function (a, r) { return a + (isNaN(Number(r[i])) ? 0 : Number(r[i] || 0)); }, 0), cn = colName(i);
+          var sm = b.rows.reduce(function (a, r) { var z = val(r[i]); return a + (isNaN(Number(z)) ? 0 : Number(z || 0)); }, 0), cn = colName(i);
           return '<c r="' + cn + z + '" s="' + sty(Object.assign({}, o, { t: c[1], a: 'right' })) + '"><f>SUBTOTAL(109,' + cn + (h + 1) + ':' + cn + last + ')</f><v>' + Math.round(sm * 1000) / 1000 + '</v></c>';
         }), 22);
       }

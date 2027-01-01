@@ -196,7 +196,7 @@ dcModule('KeuanganView', function () {
     if (!m.querySelector('.ln')) m.appendChild(mk('div', 'mut', 'Belum ada pembayaran lunas pada periode ini.'));
     H.appendChild(m);
     if ((R.old_brands || []).length) { var ob = mk('div', 'card'); ob.style.cssText = 'border-left:5px solid #f6b26b'; var oh = mk('h3', '', 'Dari Order sistem lama'); oh.style.color = '#a34f12'; ob.appendChild(oh); ob.appendChild(mk('div', 'mut', 'Uang dari WhatsApp lama, sudah termasuk di Pemasukan.')); bars(ob, R.old_brands.map(function (x) { return [x.brand + ' (' + x.orders + ' order)', Number(x.income)]; }), ''); H.appendChild(ob); }
-    var cats = byTitle(K.E && K.E.rows);
+    var cats = withPay(byTitle(K.E && K.E.rows), R);
     var e = mk('div', 'card'); e.appendChild(mk('h3', '', 'Rincian pengeluaran')); if (cats.length) bars(e, cats, 'ex'); else e.appendChild(mk('div', 'mut', 'Belum ada pengeluaran tercatat pada periode ini.')); H.appendChild(e);
     var pb = R.per_branch || [];
     if (pb.length > 1) {
@@ -205,7 +205,7 @@ dcModule('KeuanganView', function () {
       pb.forEach(function (b) {
         var tr = document.createElement('tr'); [b.name + (b.active ? '' : ' (nonaktif)'), rp(b.income), rp(b.partner), rp(b.expense), rp(b.net)].forEach(function (v, i) { var td = document.createElement('td'); td.textContent = v; if (i === 4 && b.net < 0) td.className = 'neg'; tr.appendChild(td); }); tb.appendChild(tr);
       });
-      var tw = mk('div'); tw.style.overflowX = 'auto'; tw.appendChild(tb); t.appendChild(tw); if (R.umum_included) t.appendChild(mk('div', 'mut', 'Baris "Umum" = pengeluaran bersama semua cabang (mis. gaji).')); H.appendChild(t);
+      var tw = mk('div'); tw.style.overflowX = 'auto'; tw.appendChild(tb); t.appendChild(tw); if (R.umum_included) t.appendChild(mk('div', 'mut', 'Baris "Umum" = pengeluaran bersama semua cabang.')); H.appendChild(t);
     }
     var o = mk('div', 'card'); o.appendChild(mk('h3', '', 'Pesanan dan tagihan pelanggan'));
     [['Pesanan baru', R.orders_new + ' pesanan'], ['Pesanan dibatalkan', R.orders_cancelled + ' pesanan'], ['Pembayaran lunas dicatat', R.payments_count + ' kali'],
@@ -213,13 +213,95 @@ dcModule('KeuanganView', function () {
       var l = mk('div', 'ln'); l.appendChild(mk('span', '', x[0])); l.appendChild(mk('b', '', x[1])); o.appendChild(l); });
     H.appendChild(o);
     var xb = mk('button', 'sv', '⬇️ Ekspor ke Excel (.xlsx)'); xb.type = 'button'; var xm = mk('div', 'msg'); xb.onclick = function () { exportXlsx(xb, xm); }; H.appendChild(xb); H.appendChild(xm);
-    H.appendChild(mk('div', 'mut', 'Pemasukan dihitung dari pembayaran lunas menurut tanggal bayar (dikurangi refund). Laba belum memperhitungkan gaji bila tidak dicatat sebagai pengeluaran.'));
+    H.appendChild(mk('div', 'mut', 'Pemasukan dihitung dari pembayaran lunas menurut tanggal bayar (dikurangi refund). Gaji diambil dari menu Gaji dan dihitung di tanggal 1 bulan kerjanya.'));
+    plCard(H);
   }
 
   // ---------- tab Partner ----------
   function kgT(n) { return Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
   var MET = { cash: 'Tunai', tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' };
   function met(k) { return MET[String(k).toLowerCase()] || k; }
+  function withPay(l, R) { var t = ((R && R.payroll) || []).reduce(function (a, x) { return a + Number(x.total || 0); }, 0); return t ? l.concat([['Gaji karyawan', t]]).sort(function (a, b) { return b[1] - a[1]; }) : l; }
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  DC.bln = function (m) { return BLN[Number(String(m).slice(5, 7)) - 1] + ' ' + String(m).slice(0, 4); };
+  DC.gajiSheet = function (rows, sub) {
+    return { name: 'Gaji', title: 'Gaji karyawan', sub: sub, tab: 'C98A1B', blocks: [DC.xlTrim({ freeze: 3, cols: [['Bulan', 'text'], ['Outlet', 'text'], ['Nama', 'text'], ['Gaji pokok', 'rp', 1], ['Bonus', 'rp', 1], ['Lembur', 'rp', 1], ['Potongan', 'rp', 1], ['Total diterima', 'rp', 1], ['Status', 'st'], ['Jabatan', 'text'], ['Tanggal bayar', 'd'], ['Cara bayar', 'text'], ['Catatan', 'text']],
+      rows: rows.map(function (x) { return [DC.bln(x.month), x.branch_name, x.name, x.base, x.bonus, x.overtime, x.deduction, x.total, x.paid ? 'Sudah dibayar' : 'Belum dibayar', x.position, x.paid_on, x.paid ? met(x.method) : '', x.note]; }) }, 9)] };
+  };
+  // Kelompok pengeluaran untuk laba rugi, ditebak dari judulnya. Yang tidak cocok masuk "Belanja lain-lain".
+  var KEL = [['Gaji (dicatat di Pengeluaran)', /\b(gaji|upah|payroll|thr)\b/], ['Iklan (dicatat di Pengeluaran)', /\b(iklan|ads|marketing)\b/], ['Listrik', /\b(listrik|pln|token)\b/], ['Air', /\bpdam\b|\bair\b(?!\s*(galon|minum|mineral|isi))/], ['Sampah', /\bsampah\b/],
+    ['Internet dan pulsa', /\b(wifi|wi-fi|internet|pulsa|kuota|halo|telkom|telkomsel|indihome)\b/], ['Sewa', /\b(sewa|kontrak|kontrakan)\b/], ['Cicilan', /\b(cicilan|angsuran|kredit)\b/], ['Gas', /\b(gas|lpg|elpiji)\b/], ['Bensin dan kendaraan', /\b(bensin|pertalite|pertamax|parkir|motor|oli|ban)\b/],
+    ['Sabun, pewangi, plastik', /\b(sabun|deterjen|detergen|detergent|pewangi|parfum|softener|pelembut|plastik|kresek|hanger|chemical|pemutih)\b/], ['Servis dan perbaikan', /\b(servis|service|perbaikan|reparasi|mesin|sparepart)\b/]], LAIN = 'Belanja lain-lain';
+  function kel(x) { var t = ttl({ note: x.n, category: x.c }).toLowerCase(); for (var i = 0; i < KEL.length; i++) if (KEL[i][1].test(t)) return KEL[i][0]; return LAIN; }
+  DC.plSheets = function (R) {
+    var M = R.months, n = M.length, brs = R.branches.slice(), jd = n > 1 ? DC.bln(M[0]) + ' sampai ' + DC.bln(M[n - 1]) : DC.bln(M[0]);
+    var hasUmum = R.umum && (R.pay.some(function (x) { return !x.branch_id; }) || R.exp.some(function (x) { return !x.b; })); if (hasUmum) brs.push({ id: '', name: 'Umum' });
+    var sub = ['Periode: ' + jd, DC.xlMade() + (R.to === R.today.slice(0, 7) ? '. ' + DC.bln(R.to) + ' belum selesai, angkanya masih berjalan.' : '.')];
+    function sum(l, k, m, b) { return l.reduce(function (a, x) { return a + (x.m === m && (b === null || x.b === b) ? Number(x[k] || 0) : 0); }, 0); }
+    var S = R.sales, G = R.pay.map(function (x) { return { m: x.month, b: x.branch_id, pk: Number(x.base) + Number(x.overtime), bn: Number(x.bonus), pt: -Number(x.deduction), t: Number(x.total) }; }), E = R.exp.map(function (x) { return { m: x.d.slice(0, 7), b: x.b, v: Number(x.v), k: kel(x), x: x }; });
+    var ORD = KEL.map(function (k) { return k[0]; }).concat([LAIN]);
+    function rugi(b) {   // satu tabel laba rugi; b = null berarti semua outlet
+      var rows = [], L = colL(n), P = {};
+      function colL(i) { return String.fromCharCode(65 + i); }
+      function vals(fn) { return M.map(fn); }
+      function add(key, label, v, s, t) { var r = [label].concat(v); r._s = s === undefined ? '' : s; if (t) r._t = t; P[key] = rows.length + 1; rows.push(r); return r; }
+      function data(key, label, v) { var at = rows.length + 1, a = v.reduce(function (s, x) { return s + x; }, 0); add(key, label, v.concat([{ f: function (c, h) { return 'SUM(B' + (h + at) + ':' + L + (h + at) + ')'; }, v: a }])); return v.concat([a]); }
+      function calc(key, label, v, f, s, t) { add(key, label, v.map(function (x) { return { f: function (c, h) { return f(c, function (k) { return c + (h + P[k]); }, h); }, v: x }; }), s, t); return v; }
+      function head(t) { var r = [t]; for (var i = 0; i <= n; i++) r.push(''); r._s = 'h'; rows.push(r); }
+      function plus() { var a = arguments; return Array.apply(null, Array(n + 1)).map(function (_, i) { var t = 0; for (var k = 0; k < a.length; k++) t += a[k][i]; return t; }); }
+      head('PENJUALAN');
+      var c = data('cu', 'Pelanggan', vals(function (m) { return sum(S.filter(function (x) { return !x.pt; }), 'v', m, b); })), p = data('pa', 'Partner', vals(function (m) { return sum(S.filter(function (x) { return x.pt; }), 'v', m, b); }));
+      var tj = calc('tj', 'Total penjualan', plus(c, p), function (c, a) { return 'SUM(' + a('cu') + ':' + a('pa') + ')'; }, 's');
+      head('GAJI');
+      var g1 = data('g1', 'Gaji pokok dan lembur', vals(function (m) { return sum(G, 'pk', m, b); })), g2 = data('g2', 'Bonus', vals(function (m) { return sum(G, 'bn', m, b); })), g3 = data('g3', 'Potongan', vals(function (m) { return sum(G, 'pt', m, b); }));
+      var tg = calc('tg', 'Total gaji', plus(g1, g2, g3), function (c, a) { return 'SUM(' + a('g1') + ':' + a('g3') + ')'; }, 's');
+      head('OPERASIONAL');
+      var ks = ORD.filter(function (k) { return k === LAIN || E.some(function (x) { return x.k === k && (b === null || x.b === b); }); }), op = Array.apply(null, Array(n + 1)).map(function () { return 0; });
+      ks.forEach(function (k, i) { op = plus(op, data('o' + i, k, vals(function (m) { return sum(E.filter(function (x) { return x.k === k; }), 'v', m, b); }))); });
+      calc('to', 'Total operasional', op, function (c, a) { return 'SUM(' + a('o0') + ':' + a('o' + (ks.length - 1)) + ')'; }, 's');
+      var l1 = calc('l1', 'Laba sebelum iklan', plus(tj, tg.map(function (x) { return -x; }), op.map(function (x) { return -x; })), function (c, a) { return a('tj') + '-' + a('tg') + '-' + a('to'); }, 's');
+      head('IKLAN');
+      var ik = data('ik', 'Biaya iklan', vals(function (m) { return sum(R.ads, 'v', m, b); }));
+      var lb = calc('lb', 'LABA BERSIH', plus(l1, ik.map(function (x) { return -x; })), function (c, a) { return a('l1') + '-' + a('ik'); }, 'n', 'rpn');
+      head('PERSEN DARI PENJUALAN');
+      [['Gaji', 'tg', tg], ['Operasional', 'to', op], ['Iklan', 'ik', ik], ['Laba bersih', 'lb', lb]].forEach(function (z) { calc('p' + z[1], z[0], z[2].map(function (x, i) { return tj[i] ? x / tj[i] : 0; }), function (c, a) { return 'IF(' + a('tj') + '=0,0,' + a(z[1]) + '/' + a('tj') + ')'; }, '', 'pct'); });
+      return { t: { freeze: 1, nofilter: 1, cols: [['Keterangan', 'text']].concat(M.map(function (m) { return [DC.bln(m), 'rp']; }), [['Total', 'rp']]), rows: rows }, j: tj[n], g: tg[n], o: op[n], i: ik[n], l: lb[n], ks: ks };
+    }
+    var all = rugi(null), per = brs.map(function (x) { return { b: x, r: rugi(x.id) }; });
+    var dob = E.some(function (x) { return x.k === KEL[1][0]; }) && R.ads.length, dog = E.some(function (x) { return x.k === KEL[0][0]; }) && R.pay.length, wr = [];
+    if (dob) wr.push('PERIKSA: iklan tercatat di Pengeluaran dan juga di Laporan > Iklan, bisa terhitung dua kali.'); if (dog) wr.push('PERIKSA: gaji tercatat di Pengeluaran dan juga di menu Gaji, bisa terhitung dua kali.');
+    var rg = { h: 'Hasil per outlet', cols: [['Outlet', 'text'], ['Penjualan', 'rp', 1], ['Gaji', 'rp', 1], ['Operasional', 'rp', 1], ['Iklan', 'rp', 1], ['Laba bersih', 'rp', 1], ['Laba dari penjualan', 'pct']],
+      rows: per.map(function (z, k) { var r = z.r; return [z.b.name, r.j, r.g, r.o, r.i, { f: function (c, h) { var q = h + 1 + k; return 'B' + q + '-C' + q + '-D' + q + '-E' + q; }, v: r.l }, r.j ? { f: function (c, h) { var q = h + 1 + k; return 'F' + q + '/B' + q; }, v: r.l / r.j } : '']; }) };
+    var bl = [{ h: 'Angka utama', kv: [['Penjualan', all.j, 'rp'], ['Gaji', -all.g, 'rp'], ['Operasional', -all.o, 'rp'], ['Iklan', -all.i, 'rp'], ['Laba bersih', all.l, 'rp', 1]] }]; if (per.length > 1) bl.push(rg);
+    var kc = all.ks.filter(function (k) { return E.some(function (x) { return x.k === k; }); });
+    if (kc.length) bl.push({ h: 'Pengeluaran operasional per kelompok', cols: [['Kelompok', 'text'], ['Jumlah', 'rp', 1]], rows: kc.map(function (k) { return [k, E.reduce(function (a, x) { return a + (x.k === k ? x.v : 0); }, 0)]; }).sort(function (a, b) { return b[1] - a[1]; }) });
+    var ket = ['Penjualan menurut tanggal bayar, sudah dikurangi refund. Gaji menurut bulan kerja.', 'Laba sebelum iklan sama dengan Laba di menu Keuangan.'];
+    var out = [{ name: 'Ringkasan', title: 'Laba rugi Bali Fast Laundry', sub: sub.concat(ket, wr), tab: '1F3A7A', blocks: bl }], used = { ringkasan: 1, gaji: 1, pengeluaran: 1, 'semua outlet': 1 };
+    if (per.length !== 1) out.push({ name: 'Semua outlet', title: 'Laba rugi semua outlet', sub: sub, tab: '1F3A7A', blocks: [all.t] });
+    per.forEach(function (z) {
+      if (per.length > 1 && !(z.r.j || z.r.g || z.r.o || z.r.i)) return;
+      var nm = String(z.b.name).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28), k = nm, i = 2; while (used[k.toLowerCase()]) k = nm + ' ' + i++; used[k.toLowerCase()] = 1;
+      out.push({ name: k, title: 'Laba rugi ' + z.b.name, sub: sub, tab: '5B86D6', blocks: [z.r.t] });
+    });
+    if (R.pay.length) out.push(DC.gajiSheet(R.pay, [sub[0], 'Gaji dihitung di bulan kerjanya, bukan tanggal dibayar.']));
+    var bn = {}; brs.forEach(function (x) { bn[x.id] = x.name; });
+    if (E.length) out.push({ name: 'Pengeluaran', title: 'Daftar pengeluaran', sub: [sub[0], 'Kelompok ditebak dari judulnya. Belum termasuk gaji dari menu Gaji dan biaya iklan.'], tab: 'C0504D', blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Outlet', 'text'], ['Judul', 'text'], ['Kelompok', 'text'], ['Jumlah', 'rp', 1], ['Dibayar dengan', 'text'], ['Dicatat oleh', 'text']], rows: E.map(function (x) { return [x.x.d, bn[x.b] || x.b, ttl({ note: x.x.n, category: x.x.c }), x.k, x.v, met(x.x.me), x.x.by]; }) }] });
+    return out;
+  };
+  function plCard(H) {
+    var c = mk('div', 'card'); c.id = 'kePl'; c.appendChild(mk('h3', '', 'Laba rugi per bulan')); c.appendChild(mk('div', 'mut', 'Satu kolom per bulan: penjualan, gaji, operasional, iklan, dan laba tiap outlet. Lengkap dengan daftar gaji dan pengeluaran.'));
+    var nw = today().slice(0, 7), r = mk('div', 'row'), a = mk('input'), b = mk('input'); [[a, 'Dari bulan', K.pf || nw.slice(0, 4) + '-01'], [b, 'Sampai bulan', K.pt || nw]].forEach(function (x) { x[0].type = 'month'; x[0].max = nw; x[0].value = x[2]; x[0].setAttribute('aria-label', x[1]); x[0].title = x[1]; r.appendChild(x[0]); });
+    a.onchange = function () { K.pf = a.value; }; b.onchange = function () { K.pt = b.value; }; r.style.marginTop = '8px'; c.appendChild(r);
+    var x = mk('button', 'sv', 'Unduh laba rugi (.xlsx)'), m = mk('div', 'msg'); x.type = 'button'; x.id = 'kePlX'; c.appendChild(x); c.appendChild(m); H.appendChild(c);
+    x.onclick = async function () {
+      m.className = 'msg'; m.textContent = ''; var ok = /^\d{4}-\d\d$/;
+      if (!ok.test(a.value) || !ok.test(b.value)) { m.className = 'msg er'; m.textContent = 'Isi bulan dengan format 2027-01.'; return; }
+      busy(x, true, 'Menyiapkan...'); var r = await call('pl.report', { from: a.value, to: b.value }, { quiet: true }); busy(x, false, 'Unduh laba rugi (.xlsx)');
+      if (!r.ok) { m.className = 'msg er'; m.textContent = (r.error && r.error.message) || 'Gagal mengambil data.'; return; }
+      try { var nm = 'laba-rugi-' + r.data.from + (r.data.to !== r.data.from ? '-sd-' + r.data.to : '') + '.xlsx'; DC.downloadBlob(DC.buildXlsx(DC.plSheets(r.data)), nm); m.className = 'msg ok'; m.textContent = 'File ' + nm + ' dibuat. Jika tidak terunduh, izinkan unduhan di browser lalu coba lagi.'; }
+      catch (e) { m.className = 'msg er'; m.textContent = 'Gagal membuat file Excel: ' + (e && e.message ? e.message : e); }
+    };
+  }
   DC.keuSheets = function (R, P, net, rows, rg, scope) {
     var sub = [DC.xlPer(rg[0], rg[1]), scope + '. ' + DC.xlMade()], live = rows.filter(function (e) { return !e.is_deleted; }), pt = P.income || P.orders || P.unpaid_total;
     var kv = [['Uang masuk dari pelanggan', R.income_gross, 'rp'], ['Refund pelanggan', R.refund ? -R.refund : 0, 'rp']]; if (pt) kv.push(['Uang masuk dari partner', P.income, 'rp']);
@@ -227,12 +309,13 @@ dcModule('KeuanganView', function () {
     var bl = [{ h: 'Laba periode ini', kv: kv }];
     if ((R.per_branch || []).length) bl.push({ h: 'Per outlet', cols: [['Outlet', 'text'], ['Dari pelanggan', 'rp', 1], ['Dari partner', 'rp', 1], ['Pengeluaran', 'rp', 1], ['Laba', 'rp', 1]], rows: R.per_branch.map(function (b) { return [b.name, b.income, b.partner, b.expense, b.net]; }) });
     var bm = Object.keys(R.by_method || {}).filter(function (k) { return R.by_method[k]; }); if (bm.length) bl.push({ h: 'Uang pelanggan per cara bayar', cols: [['Cara bayar', 'text'], ['Uang masuk', 'rp', 1]], rows: bm.map(function (k) { return [met(k), R.by_method[k]]; }) });
-    var bt = byTitle(rows); if (bt.length) bl.push({ h: 'Pengeluaran per judul', cols: [['Judul', 'text'], ['Jumlah', 'rp', 1]], rows: bt });
+    var bt = withPay(byTitle(rows), R); if (bt.length) bl.push({ h: 'Pengeluaran per judul', cols: [['Judul', 'text'], ['Jumlah', 'rp', 1]], rows: bt });
     bl.push({ h: 'Uang yang belum masuk (semua waktu)', kv: [['Belum dibayar pelanggan', R.unpaid_total, 'rp'], ['Belum dibayar partner', P.unpaid_total, 'rp'], ['Setoran kurir menunggu', R.courier_cash_waiting, 'rp']] });
     var ob = (R.old_brands || []).filter(function (x) { return Number(x.income); }); if (ob.length) bl.push({ h: 'Dari Order sistem lama (sudah termasuk uang masuk)', cols: [['WhatsApp lama', 'text'], ['Uang masuk', 'rp', 1], ['Outlet', 'text']], rows: ob.map(function (x) { return [x.brand, x.income, x.branch]; }) });
     var out = [{ name: 'Ringkasan', title: 'Laporan keuangan Bali Fast Laundry', sub: sub, tab: '1F3A7A', blocks: bl }];
     var dl = (R.daily || []).filter(function (d) { return d.income || d.expense; }); if (dl.length) out.push({ name: 'Harian', title: 'Uang masuk dan keluar per hari', sub: [sub[0], 'Hanya uang dari pelanggan biasa, belum termasuk partner. Hari tanpa transaksi tidak ditampilkan.'], blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Uang masuk', 'rp', 1], ['Pengeluaran', 'rp', 1], ['Selisih', 'rp', 1]], rows: dl.map(function (d) { return [d.date, d.income, d.expense, d.income - d.expense]; }) }] });
     if (live.length) out.push({ name: 'Pengeluaran', title: 'Daftar pengeluaran', sub: sub, blocks: [{ freeze: 1, cols: [['Tanggal', 'd'], ['Outlet', 'text'], ['Judul', 'text'], ['Jumlah', 'rp', 1], ['Dibayar dengan', 'text'], ['Dicatat oleh', 'text']], rows: live.map(function (e) { return [e.spent_on, e.branch_name, ttl(e), e.amount, met(e.method), e.created_by_name]; }) }] });
+    if ((R.payroll || []).length) out.push(DC.gajiSheet(R.payroll, [sub[0], 'Gaji dihitung di bulan kerjanya, bukan tanggal dibayar.']));
     return pt ? out.concat(DC.ptSheets(P, rg)) : out;
   };
   DC.ptSheets = function (P, rg) {
@@ -286,7 +369,7 @@ dcModule('KeuanganView', function () {
   // ---------- tab Pengeluaran ----------
   function branchOptions() {
     var l = (DC.branchList ? DC.branchList() : []), o = [];
-    if (isTop()) o.push(['', 'Umum (semua cabang, mis. gaji)']);
+    if (canReport()) o.push(['', 'Umum (semua cabang)']);
     l.forEach(function (b) { o.push([b.branch_id, DC.bname(b.branch_id)]); });
     return o;
   }

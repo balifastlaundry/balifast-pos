@@ -35,16 +35,32 @@
 #dcGj .seg button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:#e0e9ef;color:#526b79}
 #dcGj .seg button.act{background:#28516a;color:#fff}
 #dcGj .calc{background:#f0f6fa;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+#dcGj select{padding:11px;border:1.5px solid #d8e4ec;border-radius:10px;font-size:15px;width:100%;box-sizing:border-box;background:#fff;font-family:inherit;margin:0}
+#dcGj .sv.gh{background:#e0e9ef;color:#28516a}
+#dcGj .gj2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#dcGj .gjck{display:flex;align-items:center;gap:10px;min-height:44px}#dcGj .gjck input{width:22px;height:22px;flex:0 0 auto;margin:0}
+#dcGj .gjnav{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1.5px solid #e1ecf3;border-radius:16px;padding:6px}
+#dcGj .gjnav b{font-size:16px;color:#28516a}#dcGj .gjnav button{border:0;border-radius:12px;width:48px;height:44px;font-size:22px;font-weight:700;background:#e0e9ef;color:#28516a}#dcGj .gjnav button:disabled{opacity:.35}
+#dcGj .gjact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}#dcGj .gjact .sv{margin:0}
+#dcGj .gjbr{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:#28516a;margin:18px 2px 8px}
+#dcGj .gjp .big b{font-size:18px}#dcGj .gjn{font-weight:700;font-size:15.5px;color:#193444}#dcGj .gjn small{display:block;font-weight:500;font-size:12.5px;color:#657983}
+#dcGj .pill.gjok{background:#ddf3e6;color:#0f6b3c}#dcGj .pill.gjno{background:#fff1c9;color:#8a4b08}
+#dcGj .gjwarn{background:#fff6dd;border-color:#f1d48a;color:#6e4706}
 @media (min-width:760px){#dcGj{padding:20px 24px 90px}#dcGj .card{padding:18px}}
 </style>
 <script>
 dcModule('GajiView', function () {
   var ov = mk('div'); ov.id = 'dcGjOv'; var root = mk('div'); root.id = 'dcGj'; ov.appendChild(root); document.body.appendChild(ov);
-  var G = { tab: 'rekap', pay: 'this', B: null, A: null, loading: false };
+  var G = { tab: 'isi', L: null, m: '', form: null, msg: '', ok: true, old: false, pay: 'this', B: null, A: null, loading: false };
   function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
   function dg(v) { return String(v == null ? '' : v).replace(/\D/g, '') || '0'; }
   function close() { ov.classList.remove('on'); }
   async function load(quiet) {
+    if (G.tab === 'isi') {
+      var q = await call('pay.list', { month: G.m }, { quiet: !!quiet });
+      if (!q.ok) { if (q.error && q.error.code === 'AUTH') { close(); goLogin(q.error.message); return; } root.innerHTML = ''; root.appendChild(mk('p', '', (q.error && q.error.message) || 'Gagal memuat data gaji.')); var cb = mk('button', '', 'Tutup'); cb.type = 'button'; cb.onclick = close; root.appendChild(cb); return; }
+      G.L = q.data; G.m = q.data.month; paint(); return;
+    }
     var rs = await Promise.all([call('dispatch.board', {}, { quiet: !!quiet }), call('att.board', {}, { quiet: !!quiet })]);
     for (var i = 0; i < rs.length; i++) if (!rs[i].ok) {
       if (rs[i].error && rs[i].error.code === 'AUTH') { close(); goLogin(rs[i].error.message); return; }
@@ -200,15 +216,85 @@ dcModule('GajiView', function () {
     H.appendChild(i);
   }
 
-  var TABS = [['rekap', '📊 Rekap', tabRekap], ['pokok', '👤 Gaji pokok', tabPokok], ['bonus', '🛵 Bonus dispatch', tabBonus], ['pot', '✂️ Potongan', tabPotongan], ['lembur', '⏰ Lembur', tabLembur]];
+  // ---- Isi gaji: per orang, per outlet, per bulan. Otomatis mengurangi laba di menu Keuangan. ----
+  var CARA = [['transfer', 'Transfer'], ['tunai', 'Tunai'], ['qris', 'QRIS'], ['lainnya', 'Lainnya']];
+  function nf(v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; }
+  function shift(m, n) { var d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }
+  function tgl(s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
+  function bulan(m) { return new Date(m + '-01T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  function say(t, ok) { G.msg = t; G.ok = ok !== false; }
+  async function act(a, q, t) { var r = await call('pay.act', Object.assign({ act: a }, q)); if (!r.ok) say(r.error.message, false); else say(t(r.data)); await load(true); }
+  function payForm(H) {
+    var f = G.form, c = mk('div', 'card'); c.id = 'gjForm'; c.appendChild(mk('h3', '', f.pay_id ? 'Ubah gaji ' + f.name : 'Tambah karyawan')); c.appendChild(mk('div', 'sub', bulan(G.m)));
+    function lab(t, el, host) { var l = mk('label', '', t); l.appendChild(el); el.style.marginTop = '6px'; (host || c).appendChild(l); return el; }
+    function two() { var d = mk('div', 'gj2'); c.appendChild(d); return d; }
+    var nm = mk('input'); nm.maxLength = 80; nm.value = f.name || ''; var ps = mk('input'); ps.maxLength = 60; ps.value = f.position || ''; ps.placeholder = 'mis. cuci, setrika, driver, admin';
+    var t0 = two(); lab('Nama', nm, t0); lab('Jabatan', ps, t0);
+    var br = mk('select'); (DC.branchList ? DC.branchList() : []).forEach(function (b) { var o = mk('option', '', DC.bname(b.branch_id)); o.value = b.branch_id; br.appendChild(o); }); var ou = mk('option', '', 'Umum (bukan satu outlet, mis. tim kantor)'); ou.value = ''; br.appendChild(ou);
+    br.value = f.branch_id === undefined ? (DC.scopeAll && DC.scopeAll() ? (br.options[0] || {}).value : DC.curBranch()) : f.branch_id; lab('Outlet', br);
+    var I = {}, t1 = two(), t2 = two(); [['base', 'Gaji pokok (Rp)', t1], ['bonus', 'Bonus (Rp)', t1], ['overtime', 'Lembur (Rp)', t2], ['deduction', 'Potongan (Rp)', t2]].forEach(function (x) { var i = mk('input'); i.inputMode = 'numeric'; i.placeholder = '0'; i.value = Number(f[x[0]]) ? nf(f[x[0]]) : ''; i.oninput = function () { i.value = nf(i.value); tot(); }; I[x[0]] = lab(x[1], i, x[2]); });
+    var ts = mk('div', 'big'); ts.style.marginTop = '12px'; ts.appendChild(mk('span', '', 'Total diterima')); var tv = mk('b'); ts.appendChild(tv); c.appendChild(ts);
+    function tot() { var v = Number(dg(I.base.value)) + Number(dg(I.bonus.value)) + Number(dg(I.overtime.value)) - Number(dg(I.deduction.value)); tv.textContent = (v < 0 ? '-' : '') + rp(Math.abs(v)); tv.style.color = v < 0 ? '#a52a24' : ''; } tot();
+    var pl = mk('label', 'gjck'), pc = mk('input'); pc.type = 'checkbox'; pc.checked = !!f.paid; pl.appendChild(pc); pl.appendChild(document.createTextNode('Sudah dibayar')); c.appendChild(pl);
+    var t3 = two(), pd = mk('input'); pd.type = 'date'; pd.max = G.L.today; pd.value = f.paid_on || G.L.today; lab('Tanggal bayar', pd, t3); var pm = mk('select'); CARA.forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; pm.appendChild(o); }); pm.value = f.method || 'transfer'; lab('Cara bayar', pm, t3);
+    function tp() { t3.style.display = pc.checked ? '' : 'none'; } pc.onchange = tp; tp();
+    var nt = mk('input'); nt.maxLength = 300; nt.value = f.note || ''; lab('Catatan (opsional)', nt);
+    var ft = mk('div', 'rw'), sv = mk('button', 'sv', 'Simpan'), bt = mk('button', 'sv gh', 'Batal'), m = mk('div', 'msg'), st = status(m); sv.type = bt.type = 'button'; sv.id = 'gjSave'; ft.appendChild(sv); ft.appendChild(bt); c.appendChild(ft); c.appendChild(m);
+    bt.onclick = function () { G.form = null; paint(); };
+    sv.onclick = async function () {
+      m.textContent = ''; busy(sv, true, 'Menyimpan...');
+      var q = { month: G.m, branch_id: br.value, name: nm.value, position: ps.value, note: nt.value, paid: pc.checked ? 'true' : 'false', paid_on: pc.checked ? pd.value : '', method: pm.value }; Object.keys(I).forEach(function (k) { q[k] = dg(I[k].value); }); if (f.pay_id) q.pay_id = f.pay_id;
+      var r = await call('pay.save', q); busy(sv, false, 'Simpan'); if (!r.ok) { st.er(r.error.message); return; }
+      G.form = null; say('Gaji ' + nm.value.trim() + ' tersimpan.'); await load(true);
+    };
+    H.appendChild(c); setTimeout(function () { if (!f.pay_id) nm.focus(); c.scrollIntoView({ block: 'nearest' }); }, 30);
+  }
+  function tabIsi(H) {
+    var L = G.L, nw = L.today.slice(0, 7), rows = L.rows;
+    var nav = mk('div', 'gjnav'), pv = mk('button', '', '‹'), mi = mk('b', '', bulan(L.month)), nx = mk('button', '', '›'); pv.type = nx.type = 'button'; pv.setAttribute('aria-label', 'Bulan sebelumnya'); nx.setAttribute('aria-label', 'Bulan berikutnya'); nx.disabled = L.month >= nw;
+    pv.onclick = function () { G.m = shift(L.month, -1); G.form = null; G.msg = ''; load(true); }; nx.onclick = function () { G.m = shift(L.month, 1); G.form = null; G.msg = ''; load(true); }; nav.appendChild(pv); nav.appendChild(mi); nav.appendChild(nx); H.appendChild(nav);
+    var tt = rows.reduce(function (a, x) { return a + Number(x.total); }, 0), un = rows.filter(function (x) { return !x.paid; }), ut = un.reduce(function (a, x) { return a + Number(x.total); }, 0);
+    var top = mk('div', 'card'), bg = mk('div', 'big'); bg.appendChild(mk('span', '', 'Total gaji ' + rows.length + ' orang')); bg.appendChild(mk('b', '', rp(tt))); top.appendChild(bg);
+    top.appendChild(mk('div', 'mut', (rows.length ? (un.length ? 'Belum dibayar: ' + un.length + ' orang, ' + rp(ut) + '. ' : 'Semua sudah dibayar. ') : '') + 'Otomatis mengurangi laba bulan ini di menu Keuangan, jadi jangan dicatat lagi di Pengeluaran.')); H.appendChild(top);
+    if (L.double.length) { var w = mk('div', 'note gjwarn', 'Bulan ini ada gaji yang juga dicatat di Pengeluaran: ' + L.double.map(function (x) { return x.title + ' (' + rp(x.amount) + ')'; }).join(', ') + '. Kalau orangnya sama, hapus dari Pengeluaran supaya tidak terhitung dua kali.'); H.appendChild(w); }
+    var ac = mk('div', 'gjact'); function bt(t, cls, fn) { var b = mk('button', 'sv ' + cls, t); b.type = 'button'; b.onclick = function () { fn(b); }; ac.appendChild(b); return b; }
+    bt('+ Tambah karyawan', '', function () { G.form = {}; G.msg = ''; paint(); }).id = 'gjAdd';
+    if (L.can_copy) bt('Salin ' + L.can_copy + ' orang dari ' + bulan(L.prev), 'gh', async function (b) { busy(b, true); await act('copy', { month: L.month }, function (d) { return d.count + ' orang disalin. Bonus, lembur, dan potongan dikosongkan.'; }); }).id = 'gjCopy';
+    if (un.length > 1) bt('Tandai semua sudah dibayar', 'gh', function () { G.ask = 'all'; paint(); }).id = 'gjAll';
+    if (rows.length && DC.gajiSheet) bt('Unduh Excel', 'gh', function () { try { DC.downloadBlob(DC.buildXlsx([DC.gajiSheet(rows, ['Periode: ' + bulan(L.month), DC.xlMade()])]), 'gaji-' + L.month + '.xlsx'); say('File gaji-' + L.month + '.xlsx dibuat.'); } catch (e) { say('Gagal membuat Excel: ' + e.message, false); } paint(); }).id = 'gjX';
+    H.appendChild(ac);
+    function ask(host, t, yes, fn) { var q = mk('div', 'note gjwarn', t), r = mk('div', 'gjact'), y = mk('button', 'sv sm', yes), n = mk('button', 'sv sm gh', 'Batal'); y.type = n.type = 'button'; y.onclick = function () { busy(y, true); G.ask = ''; fn(); }; n.onclick = function () { G.ask = ''; paint(); }; r.appendChild(y); r.appendChild(n); q.appendChild(r); host.appendChild(q); }
+    if (G.ask === 'all') ask(H, 'Tandai ' + un.length + ' orang (' + rp(ut) + ') sudah dibayar hari ini lewat transfer?', 'Ya, tandai', function () { act('paid', { ids: un.map(function (x) { return x.pay_id; }) }, function (d) { return d.count + ' orang ditandai sudah dibayar.'; }); });
+    if (G.msg) H.appendChild(mk('div', 'msg ' + (G.ok ? 'ok' : 'er'), G.msg));
+    if (G.form) payForm(H);
+    if (!rows.length) { H.appendChild(mk('div', 'card', 'Belum ada gaji untuk ' + bulan(L.month) + '. Tambah karyawan satu per satu' + (L.can_copy ? ', atau salin dari bulan lalu.' : '.') + ' Karyawan tidak perlu punya akun aplikasi.')); return; }
+    var grp = {}; rows.forEach(function (x) { (grp[x.branch_id] = grp[x.branch_id] || []).push(x); });
+    Object.keys(grp).sort(function (a, b) { return rows.indexOf(grp[a][0]) - rows.indexOf(grp[b][0]); }).forEach(function (k) {
+      var l = grp[k], h = mk('div', 'gjbr'); h.appendChild(mk('span', '', l[0].branch_name)); h.appendChild(mk('b', '', rp(l.reduce(function (a, x) { return a + Number(x.total); }, 0)))); H.appendChild(h);
+      var g = mk('div', 'grid'); H.appendChild(g);
+      l.forEach(function (x) {
+        var c = mk('div', 'card gjp'), h2 = mk('div', 'big'), nm = mk('span', 'gjn', x.name); if (x.position) nm.appendChild(mk('small', '', x.position)); h2.appendChild(nm); h2.appendChild(mk('b', '', rp(x.total))); c.appendChild(h2);
+        var d = ['Pokok ' + rp(x.base)]; if (Number(x.bonus)) d.push('bonus ' + rp(x.bonus)); if (Number(x.overtime)) d.push('lembur ' + rp(x.overtime)); if (Number(x.deduction)) d.push('potongan ' + rp(x.deduction)); c.appendChild(mk('div', 'mut', d.join(', '))); if (x.note) c.appendChild(mk('div', 'mut', x.note));
+        var ps = mk('div', ''); ps.style.marginTop = '8px'; ps.appendChild(mk('span', 'pill ' + (x.paid ? 'gjok' : 'gjno'), x.paid ? 'Dibayar ' + tgl(x.paid_on) : 'Belum dibayar')); c.appendChild(ps); var r = mk('div', 'gjact');
+        function b2(t, fn) { var b = mk('button', 'sv sm gh', t); b.type = 'button'; b.onclick = function () { fn(b); }; r.appendChild(b); }
+        b2(x.paid ? 'Batal dibayar' : 'Tandai dibayar', function (b) { busy(b, true); act(x.paid ? 'unpaid' : 'paid', { ids: [x.pay_id] }, function () { return x.name + (x.paid ? ' ditandai belum dibayar.' : ' ditandai sudah dibayar.'); }); });
+        b2('Ubah', function () { G.form = Object.assign({}, x); G.msg = ''; paint(); }); b2('Hapus', function () { G.ask = x.pay_id; paint(); }); c.appendChild(r);
+        if (G.ask === x.pay_id) ask(c, 'Hapus gaji ' + x.name + ' untuk ' + bulan(L.month) + '?', 'Ya, hapus', function () { act('delete', { ids: [x.pay_id] }, function () { return 'Gaji ' + x.name + ' dihapus.'; }); });
+        g.appendChild(c);
+      });
+    });
+  }
+  window.addEventListener('dcscope', function () { if (ov.classList.contains('on') && G.tab === 'isi') { G.form = null; load(true); } });
+
+  var TABS = [['isi', 'Isi gaji', tabIsi], ['rekap', '📊 Rekap', tabRekap], ['pokok', '👤 Gaji pokok', tabPokok], ['bonus', '🛵 Bonus dispatch', tabBonus], ['pot', '✂️ Potongan', tabPotongan], ['lembur', '⏰ Lembur', tabLembur]];
   function paint() {
     var keep = ov.scrollTop; root.innerHTML = '';
     var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '💰 Gaji')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
-    var tb = mk('div', 'tabs'); TABS.forEach(function (t) { var b = mk('button', G.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { G.tab = t[0]; paint(); ov.scrollTop = 0; }; tb.appendChild(b); }); root.appendChild(tb);
+    var tb = mk('div', 'tabs'); TABS.filter(function (t) { return t[0] === 'isi' || G.old || (G.L && G.L.auto); }).forEach(function (t) { var b = mk('button', G.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { G.tab = t[0]; paint(); ov.scrollTop = 0; }; tb.appendChild(b); }); if (tb.children.length > 1) root.appendChild(tb);
     var H = mk('div'); root.appendChild(H);
-    var cur = TABS.filter(function (t) { return t[0] === G.tab; })[0]; cur[2](H);
+    var cur = TABS.filter(function (t) { return t[0] === G.tab; })[0]; if (G.tab === 'isi' ? !G.L : !G.B) { H.appendChild(mk('p', '', 'Memuat…')); load(true); return; } cur[2](H);
     ov.scrollTop = keep;
   }
-  DC.openGaji = function (tab) { if (tab) G.tab = tab; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); load(false); };
+  DC.openGaji = function (tab) { G.old = !!tab && tab !== 'isi'; G.tab = tab || 'isi'; G.form = null; G.msg = ''; G.ask = ''; G.B = null; if (!tab) G.m = ''; root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); load(false); };
 });
 </script>
