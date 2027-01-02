@@ -83,7 +83,7 @@
     #v-kur .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6298b9,#28516a);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none;box-shadow:0 6px 14px rgba(40,81,106,.28)}
     #v-kur .hello h2{margin:0;font-size:22px;line-height:1.2;text-transform:capitalize}#v-kur .hello .pill{margin:4px 0 0}
     #kOff{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:8px 0 12px}#kOff .oi{font-size:22px;flex:none;line-height:1.2}
-    #v-kur #kPw,#v-kur #kOut{margin-top:10px}
+    #v-kur #kSlip,#v-kur #kPw,#v-kur #kOut{margin-top:10px}
     .kcard .khead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
     .kcard .kav{width:38px;height:38px;border-radius:50%;background:#e9f0f5;color:#28516a;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
     .kcard .kn{flex:1;min-width:0}.kcard .kn b{display:block}.kcard .kn small{color:#657983}
@@ -100,6 +100,7 @@
       <div class="dsp-tabs"><button id="kTabO" class="act">Tersedia</button><button id="kTabM" class="ghost">Tugas saya</button><button id="kTabE" class="ghost">Riwayat</button></div>
       <div id="kList"></div>
     </div>
+    <button id="kSlip" class="ghost">🧾 Slip gaji saya</button>
     <button id="kPw" class="ghost">Ganti password</button>
     <button id="kOut">Keluar</button>
     <div id="kMsg" class="msg"></div>
@@ -513,6 +514,7 @@ dcModule('DispatchView', function () {
   $('kAvSw').onclick = async function () {
     var r = await call('courier.availability', { available: !K.data.available }); if (!r.ok) { handleErr(r, 'kMsg'); return; } K.data = r.data; kurPaint();
   };
+  $('kSlip').onclick = function () { if (DC.openSlipSaya) DC.openSlipSaya(); };
   $('kPw').onclick = function () { kurStop(); goChange(false); };
   $('kOut').onclick = function () { kurStop(); $('btnLogout').click(); };
 

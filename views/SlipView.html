@@ -1,0 +1,77 @@
+<style id="dcSlipCss">
+img.sl-img{display:block;width:100%;height:auto;border:1px solid #d8e4ec;border-radius:12px;background:#fff}
+</style>
+<script>
+dcModule('SlipView', function () {
+  var DC = window.DC = window.DC || {};
+  var CARA = { transfer: 'Transfer', tunai: 'Tunai', qris: 'QRIS', lainnya: 'Lainnya' };
+  function rp(n) { n = Number(n || 0); return (n < 0 ? '-' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+  function tgl(s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
+  function bulan(m) { return new Date(m + '-01T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  function outlet(x) { return (x.branch_id && DC.bname && DC.bname(x.branch_id)) || (x.branch_id ? x.branch_name : 'Kantor (semua outlet)'); }
+  function namaFile(x) { return 'slip-' + x.month + '-' + String(x.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg'; }
+  var logo = null;
+  function muatLogo() {
+    if (logo) return logo;
+    return (logo = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = 'logo-nota.png'; }));
+  }
+  async function gambar(x) {
+    var img = await muatLogo(); if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    var W = 1080, pad = 70, F = 'Inter, system-ui, Arial, sans-serif';
+    var isi = [['Gaji pokok', rp(x.base)], ['Bonus', rp(x.bonus)], ['Lembur', rp(x.overtime)], ['Potongan', Number(x.deduction) ? '-' + rp(x.deduction) : rp(0)]];
+    if (Number(x.leave_days)) isi.push(['Ijin', String(x.leave_days).replace('.', ',') + ' hari']);
+    var lh = img ? Math.min(150, Math.round(img.height * Math.min(1, 420 / img.width))) : 0, H = 900 + lh + isi.length * 78;
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    var y = 60;
+    if (img) { var lw = img.width * (lh / img.height); g.drawImage(img, (W - lw) / 2, y, lw, lh); y += lh + 30; }
+    function teks(t, px, py, size, berat, warna, rata, maks) {
+      g.textAlign = rata || 'left'; g.fillStyle = warna || '#193444'; var s = size;
+      do { g.font = (berat || 400) + ' ' + s + 'px ' + F; s -= 2; } while (maks && g.measureText(t).width > maks && s > 18);
+      g.fillText(t, px, py);
+    }
+    function garis(py, w, warna) { g.fillStyle = warna || '#d8e4ec'; g.fillRect(pad, py, W - pad * 2, w || 2); }
+    teks('Bali Fast Laundry', W / 2, y + 40, 40, 700, '#28516a', 'center'); y += 110;
+    teks('SLIP GAJI', W / 2, y, 56, 800, '#193444', 'center'); y += 58;
+    teks(bulan(x.month), W / 2, y, 34, 500, '#657983', 'center'); y += 40; garis(y, 3, '#28516a'); y += 70;
+    [['Nama', x.name], ['Jabatan', x.position || '-'], ['Outlet', outlet(x)]].forEach(function (a) { teks(a[0], pad, y, 30, 500, '#657983'); teks(String(a[1]), pad + 220, y, 34, 700, '#193444', 'left', W - pad * 2 - 220); y += 62; });
+    y += 4; garis(y); y += 72;
+    isi.forEach(function (a) { teks(a[0], pad, y, 34, 500); teks(a[1], W - pad, y, 34, 700, /^-/.test(a[1]) ? '#a52a24' : '#193444', 'right'); garis(y + 26, 1, '#e8f1f6'); y += 78; });
+    y += 6; g.fillStyle = '#eef7f1'; g.fillRect(pad, y - 20, W - pad * 2, 130);
+    teks('TOTAL DITERIMA', pad + 30, y + 58, 32, 800, '#17683f'); teks(rp(x.total), W - pad - 30, y + 64, 52, 800, '#17683f', 'right', 560); y += 180;
+    teks(x.paid ? 'Dibayar ' + tgl(x.paid_on) + (CARA[x.method] ? ' · ' + CARA[x.method] : '') : 'BELUM DIBAYAR', W / 2, y, 32, 700, x.paid ? '#17683f' : '#8a4b08', 'center');
+    return await new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(new File([b], namaFile(x), { type: 'image/jpeg' })); else no(new Error('Gambar gagal dibuat')); }, 'image/jpeg', 0.92); });
+  }
+  DC.slipGambar = gambar;
+  function bisaBagikan(files) { try { return !!(navigator.canShare && navigator.canShare({ files: files })); } catch (e) { return false; } }
+  function simpan(files) { files.forEach(function (f, i) { setTimeout(function () { DC.downloadBlob(f, f.name); }, i * 700); }); }
+  function tombol(S, files) {
+    var U = DC.ui; S.foot.style.cssText = 'display:grid;gap:8px';
+    var sb = U.btn(files.length > 1 ? 'Simpan semua (' + files.length + ' gambar)' : 'Simpan JPEG', '', function () { simpan(files); sb.textContent = 'Tersimpan. Ketuk lagi untuk mengulang.'; });
+    S.foot.appendChild(sb);
+    if (bisaBagikan(files)) S.foot.appendChild(U.btn('Bagikan', 's', function () { navigator.share({ files: files }).catch(function () {}); }));
+  }
+  // lihat satu atau banyak slip
+  DC.slipBuka = async function (rows) {
+    var U = DC.ui, satu = rows.length === 1, S = U.sheet({ t: satu ? 'Slip gaji ' + rows[0].name : 'Slip gaji ' + rows.length + ' orang', s: bulan(rows[0].month) }), B = S.body;
+    var tunggu = mk('div', 'ku-m', 'Membuat gambar…'); B.appendChild(tunggu);
+    try {
+      var files = [];
+      for (var i = 0; i < rows.length; i++) {
+        var f = await gambar(rows[i]); files.push(f);
+        var im = mk('img', 'sl-img'); im.alt = 'Slip gaji ' + rows[i].name; im.src = URL.createObjectURL(f); if (i) im.style.marginTop = '12px'; B.insertBefore(im, tunggu);
+      }
+      tunggu.remove(); tombol(S, files);
+    } catch (e) { tunggu.textContent = 'Gagal membuat slip: ' + e.message; }
+  };
+  DC.openSlipSaya = async function () {
+    var U = DC.ui, S = U.sheet({ t: 'Slip gaji saya', s: 'Muncul setelah gaji dibayar' }), B = S.body, w = mk('div', 'ku-m', 'Memuat…'); B.appendChild(w);
+    var r = await call('slip.mine', {});
+    if (!r.ok) { w.textContent = r.error.message; return; }
+    var rows = r.data.rows || [];
+    if (!rows.length) { w.textContent = 'Belum ada slip gaji untuk akunmu. Slip muncul setelah gajimu ditandai sudah dibayar. Kalau sudah dibayar tapi belum muncul, minta Manager menautkan akunmu.'; return; }
+    w.remove(); var g = mk('div', 'ku-c'); B.appendChild(g);
+    rows.forEach(function (x) { g.appendChild(U.row({ i: U.av(x.name, 't2'), t: bulan(x.month), s: [outlet(x), 'Dibayar ' + tgl(x.paid_on)], r: mk('span', 'rt', rp(x.total)), fn: function () { DC.slipBuka([x]); } })); });
+  };
+});
+</script>

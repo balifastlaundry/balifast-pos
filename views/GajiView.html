@@ -249,6 +249,22 @@ dcModule('GajiView', function () {
   function orangGaji(x) {
     var U = DC.ui, S = U.sheet({ t: x.name, s: (x.position ? x.position + ', ' : '') + x.branch_name }), B = S.body; B.appendChild(mk('div', 'gjb', rp(x.total))); B.appendChild(U.kv('Gaji pokok', rp(x.base))); if (Number(x.bonus)) B.appendChild(U.kv('Bonus', rp(x.bonus))); if (Number(x.overtime)) B.appendChild(U.kv('Lembur', rp(x.overtime))); if (Number(x.leave_days)) B.appendChild(U.kv('Ijin', String(x.leave_days).replace('.', ',') + ' hari')); if (Number(x.deduction)) B.appendChild(U.kv('Potongan', '-' + rp(x.deduction))); B.appendChild(U.kv('Pembayaran', x.paid ? 'Dibayar ' + tgl(x.paid_on) : 'Belum dibayar')); if (x.note) B.appendChild(U.kv('Catatan', x.note));
     S.foot.style.cssText = 'display:grid;gap:8px'; S.foot.appendChild(U.btn(x.paid ? 'Batalkan tanda dibayar' : 'Tandai sudah dibayar', x.paid ? 's' : '', function () { S.close(); act(x.paid ? 'unpaid' : 'paid', { ids: [x.pay_id] }, function () { return x.name + (x.paid ? ' ditandai belum dibayar.' : ' ditandai sudah dibayar.'); }); }));
+    if (DC.slipBuka) {
+      S.foot.appendChild(U.btn('Slip gaji (JPEG)', 's', function () { DC.slipBuka([x]); }));
+      var ak = mk('select'), kosong = mk('option', '', 'Tidak ditautkan'); kosong.value = ''; ak.appendChild(kosong); ak.disabled = true; B.appendChild(U.lab('Akun karyawan (untuk slip)', ak));
+      var akm = mk('div', 'ku-m', x.user_id ? 'Slip yang sudah dibayar terlihat di akun ini.' : 'Belum tertaut: karyawan belum bisa melihat slipnya.'); B.appendChild(akm);
+      call('users.list', {}, { quiet: true }).then(function (r) {
+        if (!r.ok) { akm.textContent = r.error.message; return; }
+        var l = Array.isArray(r.data) ? r.data : (r.data.users || []);
+        l.filter(function (u) { return u.is_active !== false && u.is_active !== 'false'; }).sort(function (a, b) { return String(a.full_name).localeCompare(String(b.full_name)); }).forEach(function (u) { var o = mk('option', '', u.full_name + ' (@' + u.username + ')'); o.value = u.user_id; ak.appendChild(o); });
+        ak.value = x.user_id || ''; ak.disabled = false;
+        ak.onchange = async function () {
+          ak.disabled = true; var q = await call('pay.link', { pay_id: x.pay_id, user_id: ak.value }); ak.disabled = false;
+          if (!q.ok) { akm.textContent = q.error.message; ak.value = x.user_id || ''; return; }
+          x.user_id = ak.value; akm.textContent = ak.value ? 'Tersimpan. Slip yang sudah dibayar terlihat di akun ini.' : 'Tautan dilepas.'; load(true);
+        };
+      });
+    }
     var d = mk('div', 'ku-2'); d.appendChild(U.btn('Ubah', 's', function () { S.close(); G.form = Object.assign({}, x); G.msg = ''; payForm(); })); d.appendChild(U.btn('Hapus', 'd', async function () { if (!await modalAsk({ title: 'Hapus gaji ' + x.name + '?', text: 'Gaji ' + bulan(G.m) + ' sebesar ' + rp(x.total) + ' dihapus. Bulan lain tidak berubah.', buttons: [{ label: 'Ya, hapus', value: 1 }] })) return; S.close(); act('delete', { ids: [x.pay_id] }, function () { return 'Gaji ' + x.name + ' dihapus.'; }); })); S.foot.appendChild(d);
   }
   function tabIsi(H) {
@@ -264,6 +280,7 @@ dcModule('GajiView', function () {
     if (L.can_copy) bt('Salin ' + L.can_copy + ' orang dari ' + bulan(L.prev), 'gh', async function (b) { busy(b, true); await act('copy', { month: L.month }, function (d) { return d.count + ' orang disalin. Bonus, lembur, dan potongan dikosongkan.'; }); }).id = 'gjCopy';
     if (un.length > 1) bt('Tandai semua sudah dibayar', 'gh', function () { G.ask = 'all'; paint(); }).id = 'gjAll';
     if (rows.length && DC.gajiSheet) bt('Unduh Excel', 'gh', function () { try { DC.downloadBlob(DC.buildXlsx([DC.gajiSheet(rows, ['Periode: ' + bulan(L.month), DC.xlMade()])]), 'gaji-' + L.month + '.xlsx'); say('File gaji-' + L.month + '.xlsx dibuat.'); } catch (e) { say('Gagal membuat Excel: ' + e.message, false); } paint(); }).id = 'gjX';
+    if (rows.length && DC.slipBuka) bt('Slip semua (' + rows.length + ')', 'gh', function () { DC.slipBuka(rows); }).id = 'gjSlip';
     H.appendChild(ac);
     function ask(host, t, yes, fn) { var q = mk('div', 'note gjwarn', t), r = mk('div', 'gjact'), y = mk('button', 'sv sm', yes), n = mk('button', 'sv sm gh', 'Batal'); y.type = n.type = 'button'; y.onclick = function () { busy(y, true); G.ask = ''; fn(); }; n.onclick = function () { G.ask = ''; paint(); }; r.appendChild(y); r.appendChild(n); q.appendChild(r); host.appendChild(q); }
     if (G.ask === 'all') ask(H, 'Tandai ' + un.length + ' orang (' + rp(ut) + ') sudah dibayar hari ini lewat transfer?', 'Ya, tandai', function () { act('paid', { ids: un.map(function (x) { return x.pay_id; }) }, function (d) { return d.count + ' orang ditandai sudah dibayar.'; }); });

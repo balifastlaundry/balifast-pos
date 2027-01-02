@@ -576,6 +576,7 @@ dcModule('KeuanganView', function () {
     if (isTop() && SHOW_CATS) tabs.push(['kat', '🏷️ Kategori', tabKat]);
     if (!tabs.some(function (t) { return t[0] === K.tab; })) K.tab = tabs[0][0];
     if (tabs.length > 1) { var tb = mk('div', 'tabs'); tabs.forEach(function (t) { var b = mk('button', K.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { K.tab = t[0]; K.msg = ''; K.form = null; K.delId = ''; ov.scrollTop = 0; if (K.trash) { K.trash = false; load(true); } else paint(); }; tb.appendChild(b); }); root.appendChild(tb); }
+    if (DC.openSlipSaya && DC.realRole && DC.realRole() === 'produksi') { var sl = mk('button', 'sv gh', '🧾 Slip gaji saya'); sl.type = 'button'; sl.id = 'keSlip'; sl.onclick = function () { DC.openSlipSaya(); }; root.appendChild(sl); }
     var H = mk('div'); root.appendChild(H);
     tabs.filter(function (t) { return t[0] === K.tab; })[0][2](H);
     ov.scrollTop = keep;

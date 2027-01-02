@@ -142,6 +142,7 @@ dcModule('NavView', function () {
     }
     var ak = [];
     if (r !== 'kurir' && r !== 'produksi') ak.push(['🏠', 'Menu Utama', function () { goHome(); }]);
+    if (DC.openSlipSaya && ['developer', 'owner'].indexOf(DC.realRole ? DC.realRole() : r) < 0) ak.push(['🧾', 'Slip gaji saya', function () { DC.openSlipSaya(); }]);
     ak.push(['❓', 'Bantuan', function () { DC.openHelp(); }]);
     ak.push(['🔑', 'Ganti password', function () { goChange(false); }]);
     ak.push(['🚪', 'Keluar', function () { $('btnLogout').click(); }, 0, 'out']);
