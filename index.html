@@ -861,7 +861,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20270102-BF37';
+  var CLIENT_BUILD = '20270102-BF38';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -910,9 +910,9 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
 <script>
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
-  var MODS = ['KitView', 'SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView', 'RamaiView', 'TimView', 'NotaView', 'KaryawanView', 'RapiView'];
-  var V = window.DC_BUILD || '20270102-BF37';
-  window.DC_BUILD_ID = '20270102-BF37';
+  var MODS = ['KitView', 'SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView', 'RamaiView', 'TimView', 'NotaView', 'KaryawanView', 'SlipView', 'RapiView'];
+  var V = window.DC_BUILD || '20270102-BF38';
+  window.DC_BUILD_ID = '20270102-BF38';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
@@ -934,7 +934,7 @@ var LOG_LABELS_ = {
   'dispatch.auto': 'Tugas kurir dibagi otomatis', 'dispatch.assign': 'Kurir ditugaskan', 'dispatch.claim': 'Kurir mengambil tugas', 'dispatch.advance': 'Kurir menyelesaikan langkah', 'dispatch.cancel': 'Tugas kurir dibatalkan', 'dispatch.decline': 'Kurir tidak bisa ambil', 'dispatch.release': 'Tugas dilepas kurir', 'dispatch.reschedule': 'Tugas dijadwal ulang', 'dispatch.absent': 'Pelanggan tidak ada', 'dispatch.toggle': 'Dispatch dinyalakan/dimatikan', 'dispatch.config': 'Setelan dispatch diubah', 'dispatch.smart': 'Setelan pembagian tugas diubah', 'dispatch.zone': 'Zona diubah', 'dispatch.zone_area': 'Bentuk zona diubah', 'dispatch.zone_delete': 'Zona dihapus', 'dispatch.courier': 'Data kurir diubah', 'dispatch.courierBranches': 'Outlet kurir diubah', 'dispatch.salary': 'Gaji pokok kurir diubah', 'dispatch.cash': 'Kurir mencatat pembayaran', 'dispatch.cashConfirm': 'Setoran kurir dikonfirmasi',
   'expense.reimb': 'Uang pribadi sudah diganti', 'expense.reimbUndo': 'Tanda sudah diganti dibatalkan',
   'tim.move': 'Karyawan dipindah outlet', 'tim.end': 'Karyawan kembali ke outlet asal', 'tim.absent': 'Karyawan tidak masuk', 'tim.present': 'Tanda tidak masuk dihapus', 'tim.add': 'Nama karyawan ditambah', 'tim.remove': 'Nama karyawan dihapus',
-  'busy.set': 'Tombol outlet ramai diubah', 'expense.create': 'Pengeluaran dicatat', 'expense.update': 'Pengeluaran diubah', 'expense.delete': 'Pengeluaran dihapus', 'expense.restore': 'Pengeluaran dipulihkan', 'expense.recCreate': 'Pengeluaran rutin dibuat', 'expense.recUpdate': 'Pengeluaran rutin diubah', 'expense.recDelete': 'Pengeluaran rutin dihapus', 'expense.recurring': 'Pengeluaran rutin dicatat otomatis', 'pay.create': 'Gaji ditambah', 'pay.update': 'Gaji diubah', 'pay.delete': 'Gaji dihapus', 'pay.paid': 'Gaji ditandai dibayar', 'pay.unpaid': 'Gaji ditandai belum dibayar', 'pay.copy': 'Gaji disalin dari bulan lalu',
+  'busy.set': 'Tombol outlet ramai diubah', 'expense.create': 'Pengeluaran dicatat', 'expense.update': 'Pengeluaran diubah', 'expense.delete': 'Pengeluaran dihapus', 'expense.restore': 'Pengeluaran dipulihkan', 'expense.recCreate': 'Pengeluaran rutin dibuat', 'expense.recUpdate': 'Pengeluaran rutin diubah', 'expense.recDelete': 'Pengeluaran rutin dihapus', 'expense.recurring': 'Pengeluaran rutin dicatat otomatis', 'pay.create': 'Gaji ditambah', 'pay.update': 'Gaji diubah', 'pay.delete': 'Gaji dihapus', 'pay.paid': 'Gaji ditandai dibayar', 'pay.link': 'Akun slip gaji ditautkan', 'pay.unpaid': 'Gaji ditandai belum dibayar', 'pay.copy': 'Gaji disalin dari bulan lalu',
   'ads.save': 'Biaya iklan diisi', 'lead.create': 'Chat masuk dicatat', 'lead.update': 'Chat masuk diubah', 'lead.delete': 'Chat masuk dihapus', 'order.package': 'Paket pesanan diganti', 'order.setLoc': 'Titik lokasi diatur', 'order.moveBranch': 'Pesanan dipindah outlet', 'order.purge': 'Pesanan dihapus permanen', 'payment.pending': 'Menunggu transfer', 'closing.correct': 'Closing dikoreksi', 'settings.update': 'Pengaturan diubah', 'package.create': 'Paket baru', 'package.update': 'Paket diubah', 'user.setBranch': 'Outlet akun diubah', 'user.setBranches': 'Outlet akun diubah', 'dev.setting': 'Setelan developer diubah', 'backup.server': 'Cadangan dibuat', 'backup.restore': 'Data dipulihkan', 'branch.settings': 'Setelan outlet diubah', 'asset.save': 'Gambar disimpan',
   'order.create': 'Nota dibuat', 'order.update': 'Pesanan diubah (Owner)', 'order.weigh': 'Timbang', 'order.delete': 'Nota dihapus',
   'order.restore': 'Nota dipulihkan', 'order.cancel': 'Pesanan dibatalkan', 'order.receive': 'Diterima di outlet', 'order.status': 'Status diubah',
