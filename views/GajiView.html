@@ -47,6 +47,7 @@
 #dcGj .pill.gjok{background:#ddf3e6;color:#0f6b3c}#dcGj .pill.gjno{background:#fff1c9;color:#8a4b08}
 #dcGj .gjwarn{background:#fff6dd;border-color:#f1d48a;color:#6e4706}
 @media (min-width:760px){#dcGj{padding:20px 24px 90px}#dcGj .card{padding:18px}}
+#dcGj button.ku-r{width:100%;border:0;border-bottom:1px solid var(--line)} #dcGj button.ku-r:last-child{border-bottom:0} #dcGj .ku-r .rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px} .gjt{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px;font-size:14.5px;color:var(--ink2)} .gjt b{font-size:20px;color:#17683f} .gjb{font-size:27px;font-weight:750;color:var(--ink);margin-bottom:6px}
 </style>
 <script>
 dcModule('GajiView', function () {
@@ -224,31 +225,31 @@ dcModule('GajiView', function () {
   function bulan(m) { return new Date(m + '-01T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
   function say(t, ok) { G.msg = t; G.ok = ok !== false; }
   async function act(a, q, t) { var r = await call('pay.act', Object.assign({ act: a }, q)); if (!r.ok) say(r.error.message, false); else say(t(r.data)); await load(true); }
-  function payForm(H) {
-    var f = G.form, c = mk('div', 'card'); c.id = 'gjForm'; c.appendChild(mk('h3', '', f.pay_id ? 'Ubah gaji ' + f.name : 'Tambah karyawan')); c.appendChild(mk('div', 'sub', bulan(G.m)));
-    function lab(t, el, host) { var l = mk('label', '', t); l.appendChild(el); el.style.marginTop = '6px'; (host || c).appendChild(l); return el; }
-    function two() { var d = mk('div', 'gj2'); c.appendChild(d); return d; }
-    var nm = mk('input'); nm.maxLength = 80; nm.value = f.name || ''; var ps = mk('input'); ps.maxLength = 60; ps.value = f.position || ''; ps.placeholder = 'mis. cuci, setrika, driver, admin';
-    var t0 = two(); lab('Nama', nm, t0); lab('Jabatan', ps, t0);
+  function payForm() {
+    var U = DC.ui, f = G.form, S = U.sheet({ t: f.pay_id ? f.name : 'Tambah karyawan', s: 'Gaji ' + bulan(G.m), tutup: function () { G.form = null; } }), B = S.body; S.el.id = 'gjForm';
+    function inp(v, ph, mx) { var i = mk('input'); i.value = v || ''; if (ph) i.placeholder = ph; i.maxLength = mx || 80; return i; } function two() { var d = mk('div', 'ku-2'); B.appendChild(d); return d; }
+    var nm = inp(f.name), ps = inp(f.position, 'Cuci, Setrika, Driver', 60), t0 = two(); t0.appendChild(U.lab('Nama', nm)); t0.appendChild(U.lab('Jabatan', ps));
     var br = mk('select'); (DC.branchList ? DC.branchList() : []).forEach(function (b) { var o = mk('option', '', DC.bname(b.branch_id)); o.value = b.branch_id; br.appendChild(o); }); var ou = mk('option', '', 'Umum (bukan satu outlet, mis. tim kantor)'); ou.value = ''; br.appendChild(ou);
-    br.value = f.branch_id === undefined ? (DC.scopeAll && DC.scopeAll() ? (br.options[0] || {}).value : DC.curBranch()) : f.branch_id; lab('Outlet', br);
-    var I = {}, t1 = two(), t2 = two(); [['base', 'Gaji pokok (Rp)', t1], ['bonus', 'Bonus (Rp)', t1], ['overtime', 'Lembur (Rp)', t2], ['deduction', 'Potongan (Rp)', t2]].forEach(function (x) { var i = mk('input'); i.inputMode = 'numeric'; i.placeholder = '0'; i.value = Number(f[x[0]]) ? nf(f[x[0]]) : ''; i.oninput = function () { i.value = nf(i.value); tot(); }; I[x[0]] = lab(x[1], i, x[2]); });
-    var lv = mk('input'); lv.inputMode = 'decimal'; lv.placeholder = '0'; lv.maxLength = 4; lv.value = Number(f.leave_days) ? String(f.leave_days).replace('.', ',') : ''; lab('Ijin (hari)', lv); c.appendChild(mk('div', 'sub', (Number(f.absent_seen) ? 'Tim hari ini mencatat ' + f.absent_seen + ' hari tidak masuk bulan ini. ' : '') + 'Hari ijin hanya dicatat. Kalau gajinya dipotong, isi di Potongan.'));
-    var ts = mk('div', 'big'); ts.style.marginTop = '12px'; ts.appendChild(mk('span', '', 'Total diterima')); var tv = mk('b'); ts.appendChild(tv); c.appendChild(ts);
-    function tot() { var v = Number(dg(I.base.value)) + Number(dg(I.bonus.value)) + Number(dg(I.overtime.value)) - Number(dg(I.deduction.value)); tv.textContent = (v < 0 ? '-' : '') + rp(Math.abs(v)); tv.style.color = v < 0 ? '#a52a24' : ''; } tot();
-    var pl = mk('label', 'gjck'), pc = mk('input'); pc.type = 'checkbox'; pc.checked = !!f.paid; pl.appendChild(pc); pl.appendChild(document.createTextNode('Sudah dibayar')); c.appendChild(pl);
-    var t3 = two(), pd = mk('input'); pd.type = 'date'; pd.max = G.L.today; pd.value = f.paid_on || G.L.today; lab('Tanggal bayar', pd, t3); var pm = mk('select'); CARA.forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; pm.appendChild(o); }); pm.value = f.method || 'transfer'; lab('Cara bayar', pm, t3);
-    function tp() { t3.style.display = pc.checked ? '' : 'none'; } pc.onchange = tp; tp();
-    var nt = mk('input'); nt.maxLength = 300; nt.value = f.note || ''; lab('Catatan (opsional)', nt);
-    var ft = mk('div', 'rw'), sv = mk('button', 'sv', 'Simpan'), bt = mk('button', 'sv gh', 'Batal'), m = mk('div', 'msg'), st = status(m); sv.type = bt.type = 'button'; sv.id = 'gjSave'; ft.appendChild(sv); ft.appendChild(bt); c.appendChild(ft); c.appendChild(m);
-    bt.onclick = function () { G.form = null; paint(); };
-    sv.onclick = async function () {
-      m.textContent = ''; busy(sv, true, 'Menyimpan...');
-      var q = { month: G.m, branch_id: br.value, name: nm.value, position: ps.value, note: nt.value, leave_days: lv.value.trim() || '0', paid: pc.checked ? 'true' : 'false', paid_on: pc.checked ? pd.value : '', method: pm.value }; Object.keys(I).forEach(function (k) { q[k] = dg(I[k].value); }); if (f.pay_id) q.pay_id = f.pay_id;
-      var r = await call('pay.save', q); busy(sv, false, 'Simpan'); if (!r.ok) { st.er(r.error.message); return; }
-      G.form = null; say('Gaji ' + nm.value.trim() + ' tersimpan.'); await load(true);
-    };
-    H.appendChild(c); setTimeout(function () { if (!f.pay_id) nm.focus(); c.scrollIntoView({ block: 'nearest' }); }, 30);
+    br.value = f.branch_id === undefined ? (DC.scopeAll && DC.scopeAll() ? (br.options[0] || {}).value : DC.curBranch()) : f.branch_id; B.appendChild(U.lab('Outlet', br));
+    var I = {}; function uang(k, t, host) { var i = inp(Number(f[k]) ? nf(f[k]) : '', '0', 16); i.inputMode = 'numeric'; i.oninput = function () { i.value = nf(i.value); tot(); }; I[k] = i; host.appendChild(U.lab(t, i)); }
+    B.appendChild(U.grp('Yang diterima')); uang('base', 'Gaji pokok (Rp)', B); var t1 = two(); uang('bonus', 'Bonus (Rp)', t1); uang('overtime', 'Lembur (Rp)', t1);
+    B.appendChild(U.grp('Yang dikurangi')); var t2 = two(), lv = inp(Number(f.leave_days) ? String(f.leave_days).replace('.', ',') : '', '0', 4); lv.inputMode = 'decimal'; t2.appendChild(U.lab('Ijin (hari)', lv)); uang('deduction', 'Potongan (Rp)', t2);
+    B.appendChild(mk('div', 'ku-m', (Number(f.absent_seen) ? 'Tim hari ini mencatat ' + f.absent_seen + ' hari tidak masuk bulan ini. ' : '') + 'Hari ijin hanya dicatat. Kalau gajinya dipotong, isi nominalnya di Potongan.'));
+    B.appendChild(U.grp('Pembayaran')); var bayar = !!f.paid, t3 = mk('div', 'ku-2'), sp = U.pick([['0', 'Belum dibayar'], ['1', 'Sudah dibayar']], bayar ? '1' : '0', function (v) { bayar = v === '1'; sp.pilih(v); t3.style.display = bayar ? '' : 'none'; }, 'c2'); sp.style.marginTop = '6px'; B.appendChild(sp); B.appendChild(t3); t3.style.display = bayar ? '' : 'none';
+    var pd = mk('input'), pm = mk('select'); pd.type = 'date'; pd.max = G.L.today; pd.value = f.paid_on || G.L.today; t3.appendChild(U.lab('Tanggal bayar', pd)); CARA.forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; pm.appendChild(o); }); pm.value = f.method || 'transfer'; t3.appendChild(U.lab('Cara bayar', pm));
+    var nt = inp(f.note, 'Boleh kosong', 300); B.appendChild(U.lab('Catatan', nt));
+    var ts = mk('div', 'gjt'), tv = mk('b'), er = mk('div', 'ku-er'); ts.appendChild(mk('span', '', 'Total diterima')); ts.appendChild(tv); S.foot.appendChild(er); S.foot.appendChild(ts);
+    function tot() { var v = Number(dg(I.base.value)) + Number(dg(I.bonus.value)) + Number(dg(I.overtime.value)) - Number(dg(I.deduction ? I.deduction.value : '')); tv.textContent = (v < 0 ? '-' : '') + rp(Math.abs(v)); tv.style.color = v < 0 ? '#a52a24' : ''; } tot();
+    var sv = U.btn('Simpan', '', async function () {
+      er.textContent = ''; busy(sv, true, 'Menyimpan...');
+      var q = { month: G.m, branch_id: br.value, name: nm.value, position: ps.value, note: nt.value, leave_days: lv.value.trim() || '0', paid: bayar ? 'true' : 'false', paid_on: bayar ? pd.value : '', method: pm.value }; Object.keys(I).forEach(function (k) { q[k] = dg(I[k].value); }); if (f.pay_id) q.pay_id = f.pay_id;
+      var r = await call('pay.save', q); busy(sv, false, 'Simpan'); if (!r.ok) { er.textContent = r.error.message; return; } S.close(); say('Gaji ' + nm.value.trim() + ' tersimpan.'); await load(true);
+    }); sv.id = 'gjSave'; S.foot.appendChild(sv); if (!f.pay_id) nm.focus();
+  }
+  function orangGaji(x) {
+    var U = DC.ui, S = U.sheet({ t: x.name, s: (x.position ? x.position + ', ' : '') + x.branch_name }), B = S.body; B.appendChild(mk('div', 'gjb', rp(x.total))); B.appendChild(U.kv('Gaji pokok', rp(x.base))); if (Number(x.bonus)) B.appendChild(U.kv('Bonus', rp(x.bonus))); if (Number(x.overtime)) B.appendChild(U.kv('Lembur', rp(x.overtime))); if (Number(x.leave_days)) B.appendChild(U.kv('Ijin', String(x.leave_days).replace('.', ',') + ' hari')); if (Number(x.deduction)) B.appendChild(U.kv('Potongan', '-' + rp(x.deduction))); B.appendChild(U.kv('Pembayaran', x.paid ? 'Dibayar ' + tgl(x.paid_on) : 'Belum dibayar')); if (x.note) B.appendChild(U.kv('Catatan', x.note));
+    S.foot.style.cssText = 'display:grid;gap:8px'; S.foot.appendChild(U.btn(x.paid ? 'Batalkan tanda dibayar' : 'Tandai sudah dibayar', x.paid ? 's' : '', function () { S.close(); act(x.paid ? 'unpaid' : 'paid', { ids: [x.pay_id] }, function () { return x.name + (x.paid ? ' ditandai belum dibayar.' : ' ditandai sudah dibayar.'); }); }));
+    var d = mk('div', 'ku-2'); d.appendChild(U.btn('Ubah', 's', function () { S.close(); G.form = Object.assign({}, x); G.msg = ''; payForm(); })); d.appendChild(U.btn('Hapus', 'd', async function () { if (!await modalAsk({ title: 'Hapus gaji ' + x.name + '?', text: 'Gaji ' + bulan(G.m) + ' sebesar ' + rp(x.total) + ' dihapus. Bulan lain tidak berubah.', buttons: [{ label: 'Ya, hapus', value: 1 }] })) return; S.close(); act('delete', { ids: [x.pay_id] }, function () { return 'Gaji ' + x.name + ' dihapus.'; }); })); S.foot.appendChild(d);
   }
   function tabIsi(H) {
     var L = G.L, nw = L.today.slice(0, 7), rows = L.rows;
@@ -259,7 +260,7 @@ dcModule('GajiView', function () {
     top.appendChild(mk('div', 'mut', (rows.length ? (un.length ? 'Belum dibayar: ' + un.length + ' orang, ' + rp(ut) + '. ' : 'Semua sudah dibayar. ') : '') + 'Otomatis mengurangi laba bulan ini di menu Keuangan, jadi jangan dicatat lagi di Pengeluaran.')); H.appendChild(top);
     if (L.double.length) { var w = mk('div', 'note gjwarn', 'Bulan ini ada gaji yang juga dicatat di Pengeluaran: ' + L.double.map(function (x) { return x.title + ' (' + rp(x.amount) + ')'; }).join(', ') + '. Kalau orangnya sama, hapus dari Pengeluaran supaya tidak terhitung dua kali.'); H.appendChild(w); }
     var ac = mk('div', 'gjact'); function bt(t, cls, fn) { var b = mk('button', 'sv ' + cls, t); b.type = 'button'; b.onclick = function () { fn(b); }; ac.appendChild(b); return b; }
-    bt('+ Tambah karyawan', '', function () { G.form = {}; G.msg = ''; paint(); }).id = 'gjAdd';
+    bt('+ Tambah karyawan', '', function () { G.form = {}; G.msg = ''; payForm(); }).id = 'gjAdd';
     if (L.can_copy) bt('Salin ' + L.can_copy + ' orang dari ' + bulan(L.prev), 'gh', async function (b) { busy(b, true); await act('copy', { month: L.month }, function (d) { return d.count + ' orang disalin. Bonus, lembur, dan potongan dikosongkan.'; }); }).id = 'gjCopy';
     if (un.length > 1) bt('Tandai semua sudah dibayar', 'gh', function () { G.ask = 'all'; paint(); }).id = 'gjAll';
     if (rows.length && DC.gajiSheet) bt('Unduh Excel', 'gh', function () { try { DC.downloadBlob(DC.buildXlsx([DC.gajiSheet(rows, ['Periode: ' + bulan(L.month), DC.xlMade()])]), 'gaji-' + L.month + '.xlsx'); say('File gaji-' + L.month + '.xlsx dibuat.'); } catch (e) { say('Gagal membuat Excel: ' + e.message, false); } paint(); }).id = 'gjX';
@@ -267,22 +268,13 @@ dcModule('GajiView', function () {
     function ask(host, t, yes, fn) { var q = mk('div', 'note gjwarn', t), r = mk('div', 'gjact'), y = mk('button', 'sv sm', yes), n = mk('button', 'sv sm gh', 'Batal'); y.type = n.type = 'button'; y.onclick = function () { busy(y, true); G.ask = ''; fn(); }; n.onclick = function () { G.ask = ''; paint(); }; r.appendChild(y); r.appendChild(n); q.appendChild(r); host.appendChild(q); }
     if (G.ask === 'all') ask(H, 'Tandai ' + un.length + ' orang (' + rp(ut) + ') sudah dibayar hari ini lewat transfer?', 'Ya, tandai', function () { act('paid', { ids: un.map(function (x) { return x.pay_id; }) }, function (d) { return d.count + ' orang ditandai sudah dibayar.'; }); });
     if (G.msg) H.appendChild(mk('div', 'msg ' + (G.ok ? 'ok' : 'er'), G.msg));
-    if (G.form) payForm(H);
     if (!rows.length) { H.appendChild(mk('div', 'card', 'Belum ada gaji untuk ' + bulan(L.month) + '. Tambah karyawan satu per satu' + (L.can_copy ? ', atau salin dari bulan lalu.' : '.') + ' Karyawan tidak perlu punya akun aplikasi.')); return; }
     var grp = {}; rows.forEach(function (x) { (grp[x.branch_id] = grp[x.branch_id] || []).push(x); });
     Object.keys(grp).sort(function (a, b) { return rows.indexOf(grp[a][0]) - rows.indexOf(grp[b][0]); }).forEach(function (k) {
       var l = grp[k], h = mk('div', 'gjbr'); h.appendChild(mk('span', '', l[0].branch_name)); h.appendChild(mk('b', '', rp(l.reduce(function (a, x) { return a + Number(x.total); }, 0)))); H.appendChild(h);
-      var g = mk('div', 'grid'); H.appendChild(g);
-      l.forEach(function (x) {
-        var c = mk('div', 'card gjp'), h2 = mk('div', 'big'), nm = mk('span', 'gjn', x.name); if (x.position) nm.appendChild(mk('small', '', x.position)); h2.appendChild(nm); h2.appendChild(mk('b', '', rp(x.total))); c.appendChild(h2);
-        var d = ['Pokok ' + rp(x.base)]; if (Number(x.bonus)) d.push('bonus ' + rp(x.bonus)); if (Number(x.overtime)) d.push('lembur ' + rp(x.overtime)); if (Number(x.deduction)) d.push('potongan ' + rp(x.deduction)); if (Number(x.leave_days)) d.push('ijin ' + String(x.leave_days).replace('.', ',') + ' hari'); c.appendChild(mk('div', 'mut', d.join(', '))); if (x.note) c.appendChild(mk('div', 'mut', x.note));
-        var ps = mk('div', ''); ps.style.marginTop = '8px'; ps.appendChild(mk('span', 'pill ' + (x.paid ? 'gjok' : 'gjno'), x.paid ? 'Dibayar ' + tgl(x.paid_on) : 'Belum dibayar')); c.appendChild(ps); var r = mk('div', 'gjact');
-        function b2(t, fn) { var b = mk('button', 'sv sm gh', t); b.type = 'button'; b.onclick = function () { fn(b); }; r.appendChild(b); }
-        b2(x.paid ? 'Batal dibayar' : 'Tandai dibayar', function (b) { busy(b, true); act(x.paid ? 'unpaid' : 'paid', { ids: [x.pay_id] }, function () { return x.name + (x.paid ? ' ditandai belum dibayar.' : ' ditandai sudah dibayar.'); }); });
-        b2('Ubah', function () { G.form = Object.assign({}, x); G.msg = ''; paint(); }); b2('Hapus', function () { G.ask = x.pay_id; paint(); }); c.appendChild(r);
-        if (G.ask === x.pay_id) ask(c, 'Hapus gaji ' + x.name + ' untuk ' + bulan(L.month) + '?', 'Ya, hapus', function () { act('delete', { ids: [x.pay_id] }, function () { return 'Gaji ' + x.name + ' dihapus.'; }); });
-        g.appendChild(c);
-      });
+      var g = mk('div', 'ku-c'); H.appendChild(g);
+      l.forEach(function (x) { var U = DC.ui, d = []; if (Number(x.bonus)) d.push('bonus ' + rp(x.bonus)); if (Number(x.overtime)) d.push('lembur ' + rp(x.overtime)); if (Number(x.deduction)) d.push('potongan ' + rp(x.deduction)); if (Number(x.leave_days)) d.push('ijin ' + String(x.leave_days).replace('.', ',') + ' hari');
+        var kn = mk('span', 'rt', rp(x.total)); kn.appendChild(U.pil(x.paid ? 'Dibayar' : 'Belum dibayar', x.paid ? 'ok' : 'w')); g.appendChild(U.row({ i: U.av(x.name, x.paid ? 't2' : ''), t: x.name, s: [x.position, d.join(', ')], r: kn, fn: function () { orangGaji(x); } })); });
     });
   }
   window.addEventListener('dcscope', function () { if (ov.classList.contains('on') && G.tab === 'isi') { G.form = null; load(true); } });

@@ -61,7 +61,7 @@ dcModule('CampView', function () {
 
   function leadFor(group) { var L = S.data.leads || []; for (var i = 0; i < L.length; i++) if (L[i].group === group) return L[i]; return null; }
   function scopeName() {
-    var d = S.data; if (!d.scope || d.scope === 'ALL') return d.multi ? 'Semua cabang (gabungan)' : ((d.branches && d.branches[0] && d.branches[0].name) || 'Semua cabang');
+    var d = S.data; if (!d.scope || d.scope === 'ALL') return d.multi ? 'Semua outlet (gabungan)' : ((d.branches && d.branches[0] && d.branches[0].name) || 'Semua outlet');
     var b = (d.branches || []).filter(function (x) { return x.branch_id === d.scope; })[0]; return b ? b.name : d.scope;
   }
   function card(emoji, title, sub, group, host) {
@@ -114,8 +114,8 @@ dcModule('CampView', function () {
         r.appendChild(a); r.appendChild(b); r.appendChild(n); r.appendChild(d);
         var bl = DC.branchList ? DC.branchList() : [];
         if (bl.length > 1 || x.branch_id) {
-          var bs = document.createElement('select'); bs.className = 'cbr'; bs.setAttribute('aria-label', 'Cabang kampanye');
-          [['', 'Semua cabang']].concat(bl.map(function (q) { return [q.branch_id, 'Khusus ' + q.name]; })).forEach(function (q) { var o = document.createElement('option'); o.value = q[0]; o.textContent = q[1]; if (q[0] === (x.branch_id || '')) o.selected = true; bs.appendChild(o); });
+          var bs = document.createElement('select'); bs.className = 'cbr'; bs.setAttribute('aria-label', 'Outlet kampanye');
+          [['', 'Semua outlet']].concat(bl.map(function (q) { return [q.branch_id, 'Khusus ' + q.name]; })).forEach(function (q) { var o = document.createElement('option'); o.value = q[0]; o.textContent = q[1]; if (q[0] === (x.branch_id || '')) o.selected = true; bs.appendChild(o); });
           bs.onchange = function () { x.branch_id = bs.value; }; r.appendChild(bs);
         }
         list.appendChild(r);
@@ -166,8 +166,8 @@ dcModule('CampView', function () {
     if (S.data.multi && (S.data.by_branch || []).length) {
       var cn = {}; (S.data.campaigns || []).forEach(function (c) { cn[c.code] = c.emoji + ' ' + c.name; }); cn._ads = '📣 Google Ads'; cn._other = '🧾 Sumber lain';
       var bn = {}; (S.data.branches || []).forEach(function (b) { bn[b.branch_id] = b.name; });
-      var bc = mk('div', 'card'); bc.appendChild(mk('h3', '', 'Per cabang')); bc.appendChild(mk('div', 'sub', 'Nota dan omzet tiap kampanye di tiap cabang pada periode ini.'));
-      var t = mk('table', 'tb'), th = mk('thead'), hr = mk('tr'); ['Cabang', 'Kampanye', 'Nota', 'Omzet'].forEach(function (h) { hr.appendChild(mk('th', '', h)); }); th.appendChild(hr); t.appendChild(th);
+      var bc = mk('div', 'card'); bc.appendChild(mk('h3', '', 'Per outlet')); bc.appendChild(mk('div', 'sub', 'Nota dan omzet tiap kampanye di tiap outlet pada periode ini.'));
+      var t = mk('table', 'tb'), th = mk('thead'), hr = mk('tr'); ['Outlet', 'Kampanye', 'Nota', 'Omzet'].forEach(function (h) { hr.appendChild(mk('th', '', h)); }); th.appendChild(hr); t.appendChild(th);
       var tb = mk('tbody'); S.data.by_branch.forEach(function (x) { var tr = mk('tr'); [bn[x.branch_id] || x.branch_id, cn[x.group] || x.group, String(x.orders), rp(x.revenue)].forEach(function (v) { tr.appendChild(mk('td', '', v)); }); tb.appendChild(tr); });
       t.appendChild(tb); if (window.rspTable) rspTable(t); var sw = mk('div'); sw.style.overflowX = 'auto'; sw.appendChild(t); bc.appendChild(sw); root.appendChild(bc);
     }

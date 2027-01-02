@@ -895,7 +895,7 @@ dcModule('OrdersView', function () {
       .sort(function (a, b) { return (a.courier_id ? 1 : 0) - (b.courier_id ? 1 : 0); })[0];
     var cs = (d.couriers || []).filter(function (k) { return k.is_active; });
     if (!t) { DC.toast('Belum ada tugas kurir untuk pesanan ini. Atur titik lokasi pesanan dulu.'); return; }
-    if (!cs.length) { DC.toast('Belum ada kurir aktif di cabang ini.'); return; }
+    if (!cs.length) { DC.toast('Belum ada kurir aktif di outlet ini.'); return; }
     askReason({
       title: 'Dispatch order', needReason: false, go: 'Tetapkan kurir',
       text: o.order_code + ' · ' + o.customer_name + '. Tugas ' + (t.type === 'pickup' ? 'jemput' : 'antar') + ' langsung dipegang kurir yang kamu pilih, dan kurirnya diberi tahu.',
@@ -1855,7 +1855,7 @@ dcModule('OrdersView', function () {
       if (dspOn) { var L0 = d.loc || {}, tv = mk('div'), tr = row('Titik lokasi', tv);
       if (L0.ok) {
         var ma2 = mk('a', 'wa', L0.lat + ', ' + L0.lng); ma2.href = 'https://www.google.com/maps?q=' + L0.lat + ',' + L0.lng; ma2.target = '_blank'; ma2.rel = 'noopener'; tv.appendChild(ma2);
-        tv.appendChild(document.createTextNode(' · ' + (SRCN[L0.src] || '') + (L0.km != null ? (L0.km > 200 ? ' · jauh dari outlet cabang, cek titiknya' : ' · ±' + L0.km + ' km dari outlet (garis lurus)') : '')));
+        tv.appendChild(document.createTextNode(' · ' + (SRCN[L0.src] || '') + (L0.km != null ? (L0.km > 200 ? ' · jauh dari outlet, cek titiknya' : ' · ±' + L0.km + ' km dari outlet (garis lurus)') : '')));
         if (L0.label) tv.appendChild(mk('div', 'muted', L0.label));
       } else tv.appendChild(mk('span', 'locwarn', 'Belum diset. Tugas kurir belum dibuat.'));
       if (DC.isEditor() && !cancelled && !d.deleted && o.status !== 'Selesai') {
@@ -2091,13 +2091,13 @@ dcModule('OrdersView', function () {
       }
       var lo = (list || []).filter(function (x) { return x.order_id === o.order_id; })[0], ob = lo && lo.branch_id;
       var tbs = DC.branchList ? DC.branchList().filter(function (b) { return b.branch_id !== ob; }) : [];
-      if (tbs.length) ctl.appendChild(smallBtn('Pindahkan ke cabang lain', function () {
+      if (tbs.length) ctl.appendChild(smallBtn('Pindahkan ke outlet lain', function () {
         askReason({
-          title: 'Pindahkan ke cabang lain', needReason: true, label: 'Alasan pemindahan', go: 'Pindahkan pesanan',
-          text: 'Pesanan ' + o.order_code + (ob && DC.bname ? ' (sekarang di ' + DC.bname(ob) + ')' : '') + ' beserta pembayarannya pindah ke cabang tujuan, dan pemasukannya ikut pindah di laporan. Kode nota tidak berubah. Tidak bisa dipindah selama tugas kurirnya masih berjalan; riwayat kurir lama tetap di cabang asal.',
-          extra: { label: 'Cabang tujuan', required: true, options: tbs.map(function (b) { return [b.branch_id, b.name]; }) },
+          title: 'Pindahkan ke outlet lain', needReason: true, label: 'Alasan pemindahan', go: 'Pindahkan pesanan',
+          text: 'Pesanan ' + o.order_code + (ob && DC.bname ? ' (sekarang di ' + DC.bname(ob) + ')' : '') + ' beserta pembayarannya pindah ke outlet tujuan, dan pemasukannya ikut pindah di laporan. Kode nota tidak berubah. Tidak bisa dipindah selama tugas kurirnya masih berjalan; riwayat kurir lama tetap di outlet asal.',
+          extra: { label: 'Outlet tujuan', required: true, options: tbs.map(function (b) { return [b.branch_id, b.name]; }) },
           run: function (reason, amt, to) { return call('orders.moveBranch', { order_id: o.order_id, to_branch: to, reason: reason }); },
-          done: function (data) { DC.openOrders('Pesanan ' + o.order_code + ' dipindah ke ' + (data.to_branch_name || 'cabang lain') + '.'); }
+          done: function (data) { DC.openOrders('Pesanan ' + o.order_code + ' dipindah ke ' + (data.to_branch_name || 'outlet lain') + '.'); }
         });
       }));
       ctl.appendChild(smallBtn('Hapus pesanan', function () {

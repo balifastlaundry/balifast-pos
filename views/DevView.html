@@ -102,7 +102,7 @@ dcModule('DevView', function () {
     var i = D.info, b = mk('div', 'box');
     b.appendChild(mk('div', '', 'Versi aplikasi: ' + (window.DC_BUILD_ID || '-')));
     b.appendChild(mk('div', '', 'Akun aktif: ' + i.users + ' · Catatan audit: ' + i.audit_total));
-    b.appendChild(mk('div', '', 'Format nomor nota: BF-(awalan cabang)-(tanggal)-(urut hari itu)-(urut semua pesanan cabang)'));
+    b.appendChild(mk('div', '', 'Format nomor nota: BF-(awalan outlet)-(tanggal)-(urut hari itu)-(urut semua pesanan outlet)'));
     b.appendChild(mk('div', '', 'Absensi dihitung mulai: ' + (i.att_started || '-')));
     b.appendChild(mk('div', '', 'Waktu server: ' + i.server_time));
     root.appendChild(b);

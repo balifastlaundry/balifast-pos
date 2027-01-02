@@ -105,14 +105,14 @@ dcModule('NavView', function () {
     } else if (r === 'produksi') {
       grp('Pekerjaan', [['💸', 'Pengeluaran saya', function () { DC.openKeuangan('exp'); }]]);
     } else {
-      if (DC.openPk && DC.realRole && DC.realRole() === 'developer') grp('Developer', [['🧰', 'Pusat Kontrol', function () { DC.openPk(); }], ['🗑️', 'Hapus cabang', function () { DC.openBranchDelete(); }, 0, 'danger']]);
+      if (DC.openPk && DC.realRole && DC.realRole() === 'developer') grp('Developer', [['🧰', 'Pusat Kontrol', function () { DC.openPk(); }], ['🗑️', 'Hapus outlet', function () { DC.openBranchDelete(); }, 0, 'danger']]);
       var op = [];
       if (DC.canSee && DC.canSee()) op.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) op.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
       if (DC.openPartner && DC.ptEditOk && DC.ptEditOk()) op.push(['🏢', 'Partner', function () { DC.openPartner(); }]);
       if (DC.openOld && oa && DC.hasOld && DC.hasOld()) op.push(['📥', 'Order sistem lama', function () { DC.openOld(); }, 0, 'old', 'Dari WhatsApp lama']);
       if (DC.openTg && oa && (DC.tgInfo.on || DC.mktOk())) op.push(['✈️', 'Chat Telegram', function () { DC.openTg(); }, DC.tgInfo.need]);
-      if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Cabang: pilih saat dibuka' : 'Cabang: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
+      if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Outlet: pilih saat dibuka' : 'Outlet: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
       grp('Operasional', op);
       var tm = [];
       if (ab) tm.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);
@@ -131,7 +131,7 @@ dcModule('NavView', function () {
       if (DC.openBot && DC.mktOk()) pm.push(['🤖', 'Chatbot WA', function () { DC.openBot(); }]);
       grp('Pemasaran', pm);
       var pg = [];
-      if (DC.openBranch && r === 'owner') pg.push(['🏢', 'Kelola cabang', function () { DC.openBranch(); }]);
+      if (DC.openBranch && r === 'owner') pg.push(['🏢', 'Kelola Outlet', function () { DC.openBranch(); }]);
       if (oa) pg.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner' && !(DC.realRole && DC.realRole() === 'manager')) {
         pg.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
@@ -153,7 +153,7 @@ dcModule('NavView', function () {
     if (!state.user) return;
     nav.textContent = '';
     nav.appendChild(mk('h3', '', state.user.full_name || state.user.username || ''));
-    var bnm = DC.scopeAll && DC.scopeAll() ? 'Semua cabang' : (DC.bname && DC.curBranch ? DC.bname(DC.curBranch()) : '');
+    var bnm = DC.scopeAll && DC.scopeAll() ? 'Semua outlet' : (DC.bname && DC.curBranch ? DC.bname(DC.curBranch()) : '');
     nav.appendChild(mk('div', 'who', (({ developer: 'Developer', owner: 'Owner', manager: 'Manager', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir', produksi: 'Produksi' })[DC.realRole ? DC.realRole() : role()] || role()) + (bnm ? ' · ' + bnm : '')));
     function draw() {
       [].slice.call(nav.querySelectorAll('.it,.sep,.ver,.gh')).forEach(function (e) { e.remove(); });
@@ -236,14 +236,14 @@ dcModule('NavView', function () {
   function hcClose() { hc.classList.remove('on'); hcOv.classList.remove('on'); hc.textContent = ''; }
   hcOv.onclick = hcClose;
   DC.openBranchDelete = async function () {
-    hc.textContent = ''; hc.appendChild(mk('h3', '', '🗑️ Hapus cabang')); hc.appendChild(mk('p', 'muted', 'Memuat daftar cabang…'));
+    hc.textContent = ''; hc.appendChild(mk('h3', '', '🗑️ Hapus outlet')); hc.appendChild(mk('p', 'muted', 'Memuat daftar outlet…'));
     hc.classList.add('on'); hcOv.classList.add('on');
     var r = await call('branch.list', {}, { quiet: true });
-    hc.textContent = ''; hc.appendChild(mk('h3', '', '🗑️ Hapus cabang'));
-    hc.appendChild(mk('div', 'w', '⚠️ Penghapusan PERMANEN dan tidak bisa dibatalkan. Hanya cabang tanpa transaksi (pesanan, pembayaran, tugas kurir, chat masuk, pengeluaran, absensi) dan tanpa user yang bisa dihapus. Pelanggannya dipindah ke cabang utama; setelan, zona, logo, dan QRIS cabang itu ikut terhapus. Cabang yang sudah dipakai cukup dinonaktifkan.'));
+    hc.textContent = ''; hc.appendChild(mk('h3', '', '🗑️ Hapus outlet'));
+    hc.appendChild(mk('div', 'w', '⚠️ Penghapusan PERMANEN dan tidak bisa dibatalkan. Hanya outlet tanpa transaksi (pesanan, pembayaran, tugas kurir, chat masuk, pengeluaran, absensi) dan tanpa user yang bisa dihapus. Pelanggannya dipindah ke outlet utama; setelan, zona, logo, dan QRIS outlet itu ikut terhapus. Outlet yang sudah dipakai cukup dinonaktifkan.'));
     var list = (r && r.ok && r.data && r.data.branches) || [], main = (r && r.ok && r.data && r.data.default_branch) || '';
-    hc.appendChild(mk('label', '', 'Cabang yang dihapus'));
-    var sel = mk('select'); var o0 = mk('option', '', '— pilih cabang —'); o0.value = ''; sel.appendChild(o0);
+    hc.appendChild(mk('label', '', 'Outlet yang dihapus'));
+    var sel = mk('select'); var o0 = mk('option', '', '— pilih outlet —'); o0.value = ''; sel.appendChild(o0);
     list.forEach(function (b) { var o = mk('option', '', DC.oname(b) + ' (' + b.branch_id + ')' + (b.is_active ? '' : ' · nonaktif')); o.value = b.branch_id; sel.appendChild(o); });
     hc.appendChild(sel);
     hc.appendChild(mk('label', '', 'Password Developer'));
@@ -253,13 +253,13 @@ dcModule('NavView', function () {
     var go = mk('button', 'red', 'Hapus permanen'); go.type = 'button';
     go.onclick = async function () {
       ms.textContent = '';
-      if (!sel.value) { ms.textContent = 'Pilih cabang dulu.'; return; }
+      if (!sel.value) { ms.textContent = 'Pilih outlet dulu.'; return; }
       if (!pw.value) { ms.textContent = 'Ketik password Developer.'; return; }
       var nm = sel.options[sel.selectedIndex].textContent;
-      if (!confirm('Yakin hapus PERMANEN cabang ' + nm + '? Tindakan ini tidak bisa dibatalkan.')) return;
+      if (!confirm('Yakin hapus PERMANEN outlet ' + nm + '? Tindakan ini tidak bisa dibatalkan.')) return;
       busy(go, true); var x = await call('branch.delete', { branch_id: sel.value, password: pw.value }, { quiet: true }); busy(go, false); pw.value = '';
-      if (!x.ok) { ms.textContent = (x.error && x.error.message) || 'Gagal menghapus cabang.'; return; }
-      hcClose(); if (DC.refreshBranches) DC.refreshBranches(); if (DC.toast) DC.toast('Cabang ' + x.data.name + ' dihapus.'); else alert('Cabang ' + x.data.name + ' dihapus.');
+      if (!x.ok) { ms.textContent = (x.error && x.error.message) || 'Gagal menghapus outlet.'; return; }
+      hcClose(); if (DC.refreshBranches) DC.refreshBranches(); if (DC.toast) DC.toast('Outlet ' + x.data.name + ' dihapus.'); else alert('Outlet ' + x.data.name + ' dihapus.');
       var pk = document.getElementById('dcPkOv'); if (pk && pk.classList.contains('on') && DC.openPk) DC.openPk();
     };
     row.appendChild(cb); row.appendChild(go); hc.appendChild(row); hc.appendChild(ms);
