@@ -92,6 +92,7 @@
     #v-kur .hello{display:flex;align-items:center;gap:14px;padding:2px 2px 12px;margin-bottom:10px;border-bottom:1px solid var(--line,#e0e6ea)}
     #v-kur .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6298b9,#28516a);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none;box-shadow:0 6px 14px rgba(40,81,106,.28)}
     #v-kur .hello h2{margin:0;font-size:22px;line-height:1.2;text-transform:capitalize}#v-kur .hello .pill{margin:4px 0 0}
+    .ktugas{margin:0 0 12px;padding:10px 14px;border:1px solid #b9d2f7;border-radius:12px;background:#eef5ff;color:#1d3f7a;line-height:1.4}.ktugas small{display:block;font-size:12px}.ktugas b{display:block;font-size:18px}.ktugas span{display:block;font-size:13px}.ktugas.hidden{display:none}
     #kOff{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:8px 0 12px}#kOff .oi{font-size:22px;flex:none;line-height:1.2}
     #v-kur #kSlip,#v-kur #kPw,#v-kur #kOut{margin-top:10px}
     .kcard .khead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
@@ -104,6 +105,7 @@
 
   <div id="v-kur" class="card hidden">
     <div class="hello"><div class="av" id="kAv">?</div><div><h2 id="kName"></h2><span class="pill">KURIR</span></div></div>
+    <div id="kTugas" class="ktugas hidden"><small>Bertugas di</small><b id="kTugasNm"></b><span id="kTugasNt"></span></div>
     <div id="kOff" class="info hidden"><span class="oi">🛵</span><span>Daftar tugas antar-jemput belum diaktifkan Owner, jadi belum ada tugas yang bisa diambil. Hubungi admin bila ada tugas untuk Anda.</span></div>
     <div id="kMain">
       <div class="dsp-sw"><div class="tx"><b>Siap menerima tugas</b><small id="kAvSub"></small></div><button id="kAvSw" class="sw" aria-label="Siap menerima tugas"></button></div>
@@ -372,6 +374,7 @@ dcModule('DispatchView', function () {
     c.appendChild(hd);
     var dbn = Number(t.distance_bonus || 0), ubn = Number(t.urgent_bonus || 0), oth = Number(t.commission || 0) - dbn - ubn;
     var ttl = mk('div', 'ttl', t.customer_name || '-'); ttl.appendChild(mk('small', '', t.order_code)); c.appendChild(ttl);
+    if (!opt.board && t.branch_id) { var on = DC.bname ? DC.bname(t.branch_id) : ''; if (!on || on === t.branch_id) on = t.branch_name || ''; if (on) c.appendChild(mk('div', 'ln', '🏪 Outlet: ' + on)); }
     if (t.brand_tag) c.appendChild(mk('div', 'ln', '🏷️ ' + t.brand_tag));
     if (t.address) c.appendChild(mk('div', 'ln', '📍 ' + t.address));
     if (t.guest_deadline) c.appendChild(mk('div', 'ln', '⏰ ' + ({ checkout: 'Checkout', flight: 'Penerbangan' }[t.guest_deadline_kind] || 'Batas waktu tamu') + ' ' + (DC.fdate ? DC.fdate(t.guest_deadline) : t.guest_deadline)));
@@ -409,7 +412,7 @@ dcModule('DispatchView', function () {
     var more = [];
     if (dbn > 0 || oth > 0 || ubn > 0) more.push('Rincian bayaran: ' + [dbn > 0 ? 'bonus jarak ' + rp(dbn) : '', oth > 0 ? (t.express ? 'express/komisi ' : 'komisi ') + rp(oth) : '', ubn > 0 ? 'bonus mendesak ' + rp(ubn) : ''].filter(Boolean).join(' + '));
     if (opt.board && t.order_notes) more.push('Catatan: ' + t.order_notes);
-    if (t.brand_multi && t.brand_outlet) more.push('🏪 Outlet: ' + t.brand_outlet + ' (' + (t.brand_name || '') + ')');
+    if (opt.board && t.brand_multi && t.brand_outlet) more.push('🏪 Outlet: ' + t.brand_outlet + ' (' + (t.brand_name || '') + ')');
     if (more.length) { var dm = mk('details', 'dsp-more'); dm.appendChild(mk('summary', '', 'Detail')); more.forEach(function (x) { dm.appendChild(mk('div', 'ln', x)); }); c.appendChild(dm); }
     if (!opt.board && t.lock_reason && !t.need_weigh) c.appendChild(mk('div', 'dsp-lock', '🔒 ' + t.lock_reason));
     if (t.status === 'pelanggan_tidak_ada' && t.absent) {
@@ -436,6 +439,7 @@ dcModule('DispatchView', function () {
     var m = Math.abs(t.minutes), txt = m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' menit' : m + ' menit';
     hd.appendChild(mk('span', 'dsp-tag ' + (t.late ? 'warn' : 'del'), t.late ? 'TERLAMBAT ' + txt : 'Sisa ' + txt)); c.appendChild(hd);
     var ttl = mk('div', 'ttl', t.customer_name || '-'); ttl.appendChild(mk('small', '', t.order_code)); c.appendChild(ttl);
+    if (t.branch_id && !$('v-kur').classList.contains('hidden') && DC.bname) c.appendChild(mk('div', 'ln', '🏪 Outlet: ' + DC.bname(t.branch_id)));
     var meta = mk('div', 'dsp-meta');
     if (t.items) meta.appendChild(mk('span', '', '🧺 ' + t.items));
     meta.appendChild(mk('span', '', '⏰ batas ' + hhmm(t.deadline)));
@@ -481,9 +485,21 @@ dcModule('DispatchView', function () {
   // ================= KURIR =================
   var K = { tab: 'o', data: null, timer: null, earn: 'today', earnData: null };
   function kurStop() { if (K.timer) { clearInterval(K.timer); K.timer = null; } }
+  // "Bertugas di": outlet kurir saat ini; saat diperbantukan ikut menyebut outlet asal
+  function kurTugas() {
+    if ($('v-kur').classList.contains('hidden')) return;
+    var id = DC.curBranch ? DC.curBranch() : '', nm = id && DC.bname ? DC.bname(id) : '', l = DC.loan;
+    if (nm === id) nm = '';   // daftar outlet belum termuat
+    if (l) nm = l.to_name;
+    var nt = l ? 'Perbantuan sampai ' + l.until + ' · outlet asal: ' + l.from_name : '';
+    $('kTugas').classList.toggle('hidden', !nm);
+    if ($('kTugasNm').textContent !== nm) $('kTugasNm').textContent = nm;
+    if ($('kTugasNt').textContent !== nt) $('kTugasNt').textContent = nt;
+  }
+  setInterval(function () { if (!document.hidden) kurTugas(); }, 1000);
   DC.openKurir = async function () {
     $('kName').textContent = state.user.full_name; $('kAv').textContent = String(state.user.full_name || '?').trim().charAt(0).toUpperCase();
-    $('kMsg').textContent = ''; show('v-kur'); await kurLoad(false);
+    $('kMsg').textContent = ''; show('v-kur'); kurTugas(); await kurLoad(false);
     kurStop(); K.timer = setInterval(function () {
       if ($('v-kur').classList.contains('hidden')) { kurStop(); return; }
       if (K.tab !== 'e') kurLoad(true);

@@ -111,6 +111,7 @@ dcModule('TimView', function () {
   // ---- orang yang sedang diperbantukan: pemberitahuan di layarnya, dan pilihan outlet ikut berubah ----
   var M = { uid: '', id: null, at: 0, busy: false };
   function pita(l) {
+    DC.loan = l || null;
     [].forEach.call(document.querySelectorAll('.dcTmMe'), function (e) { e.remove(); }); if (!l) return;
     ['v-ord', 'v-kur'].forEach(function (id) { var v = document.getElementById(id); if (v) v.insertBefore(mk('div', 'dcTmMe', 'Kamu sedang diperbantukan di ' + l.to_name + ' sampai ' + l.until + '. Outlet asal: ' + l.from_name + '.'), v.firstChild); });
   }
