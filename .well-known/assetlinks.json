@@ -1,0 +1,1 @@
+[{"relation":["delegate_permission/common.handle_all_urls","delegate_permission/common.use_as_origin"],"target":{"namespace":"android_app","package_name":"com.balifastlaundry.app","sha256_cert_fingerprints":["2A:24:F6:90:73:5A:CB:2A:B0:01:6C:8E:4A:F8:73:6E:3B:9D:5F:0B:5D:A2:BE:E3:A8:F8:66:57:2C:1B:65:71"]}}]
