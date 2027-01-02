@@ -94,7 +94,7 @@
   .chip-bd { display:inline-block; margin-left:6px; padding:3px 9px; border-radius:12px; background:#28516a; color:#fff; font-size:11.5px; font-weight:700; letter-spacing:.3px; }
   .pill.pendp { background:#e8eefc; color:#2b3f86; }
   #odList .oprice.noprice { font-size:13px !important; line-height:1.3; font-weight:700; color:#8a4b08; background:#fff3d9; border-radius:10px; padding:5px 10px; }
-  button.repwait { background:#17683f !important; color:#fff !important; border-color:#17683f !important; animation:repPulse 1.3s ease-in-out infinite; }
+  button.repwait { background:#17683f !important; color:#fff !important; border-color:#17683f !important; }
   @keyframes repPulse { 0%,100% { box-shadow:0 0 0 0 rgba(23,104,63,.55); } 50% { box-shadow:0 0 0 11px rgba(23,104,63,0); } }
   @media (prefers-reduced-motion:reduce) { button.repwait { animation:none; outline:3px solid #9fd3b6; } }
   .dcpop { position:fixed; inset:0; z-index:110; background:rgba(20,52,71,.5); display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -162,6 +162,9 @@
   .ocour { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:99px; font-size:12.5px; font-weight:800; background:#e3f4ea; color:#17683f; }
   .ocour.wait { background:#fff1c9; color:#8a5a00; }
   .ocour.done { background:#eef0f3; color:#4b5563; }
+  .kurbig { display:flex; gap:10px; align-items:center; margin:8px 0; padding:10px 14px; border-radius:12px; background:#17683f; color:#fff; line-height:1.25; text-align:left; }
+  .kurbig .ki { font-size:24px; flex:none; } .kurbig b { display:block; font-size:18px; font-weight:800; overflow-wrap:anywhere; } .kurbig small { display:block; font-size:12.5px; opacity:.92; }
+  .kurbig.wait { background:#9a5b00; }
   .ov2 .ofoot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px dashed #dde9f0; }
   .ov2 .ofoot .opills { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
   .ov2 .ofoot button.fin { margin:0; }
@@ -1142,7 +1145,7 @@ dcModule('OrdersView', function () {
         var jt = cr.type === 'pickup' ? 'jemput' : 'antar';
         if (cr.status === 'tersedia') chips.appendChild(mk('span', 'ocour wait', '🛵 Menunggu kurir (' + jt + ')'));
         else if (cr.final) chips.appendChild(mk('span', 'ocour done', '✓ ' + (cr.type === 'pickup' ? 'Dijemput' : 'Diantar') + ' ' + (cr.name || 'kurir')));
-        else chips.appendChild(mk('span', 'ocour' + (cr.status === 'pelanggan_tidak_ada' ? ' wait' : ''), '🛵 ' + (cr.name || 'Kurir') + ' · ' + (cr.status === 'menunggu_timbang' && !o.weighed ? 'menunggu ditimbang' : KSTEP[cr.status] || jt)));
+        else nb.appendChild(kurBanner(cr.type, cr.name, cr.status, o.weighed));
       }
       if (o.courier_pay && !paid && !canc) { var cpm = o.courier_pay.method; chips.appendChild(mk('span', 'cpay ' + cpm, (cpm === 'cash' ? '💵 Kurir terima TUNAI ' : cpm === 'qris' ? '📱 Pelanggan bayar QRIS ' : '🏦 Pelanggan bayar TRANSFER ') + rp(o.courier_pay.amount) + ' · lunasi')); }
       if (false && isPD && o.loc_ok === false && dspOn && !done && !canc && DC.isEditor() && filter !== 'deleted') {
@@ -1323,6 +1326,7 @@ dcModule('OrdersView', function () {
     if (o.guest_deadline) L.push('⏰ ' + (DLK[o.guest_deadline_kind] || 'Batas waktu tamu').toUpperCase() + ': ' + dw(wparts(o.guest_deadline)));
     if (o.status === 'Dibatalkan') L.push('❌ DIBATALKAN');
     L.push('👤 ' + c.full_name);
+    (d.tasks || []).forEach(function (t) { if (t.courier_id && t.status !== 'dibatalkan' && t.status !== 'gagal' && t.status !== 'tersedia') L.push('🛵 Kurir ' + (t.type === 'pickup' ? 'jemput' : 'antar') + ': ' + (t.courier_name || 'Kurir') + ' (sudah diambil)'); });
     if (digits(c.whatsapp)) L.push('📱 +' + digits(c.whatsapp));
     L.push('');
     var pick = wparts(o.pickup_scheduled_at), loc = o.location || c.address;
@@ -1472,6 +1476,19 @@ dcModule('OrdersView', function () {
   // tahap kurir di kartu pesanan, kata-katanya sama dengan papan Dispatch
   var KSTEP = { diambil: 'berangkat', menuju_pelanggan: 'sedang mengantar', sampai: 'di lokasi pelanggan', dijemput: 'membawa ke outlet', menunggu_timbang: 'menunggu siap diantar', menuju_outlet: 'menuju outlet', diambil_outlet: 'sedang mengantar', pelanggan_tidak_ada: 'pelanggan tidak ada' };
   var STEPN = { timbang: 'Timbangan', uang: 'Uang tunai', sampai: 'Sampai di lokasi', dijemput: 'Barang dijemput', diterima_pelanggan: 'Diserahkan ke pelanggan', diterima_outlet: 'Diterima outlet', pelanggan_tidak_ada: 'Pelanggan tidak ada' };
+  function kurBanner(type, name, status, weighed) {
+    var jt = type === 'pickup' ? 'jemput' : 'antar';
+    var e = mk('div', 'kurbig' + (status === 'pelanggan_tidak_ada' ? ' wait' : '')), t = mk('div');
+    var i = mk('span', 'ki', '🛵'); e.appendChild(i);
+    t.appendChild(mk('b', '', 'Diambil kurir: ' + (name || 'Kurir')));
+    t.appendChild(mk('small', '', 'Tugas ' + jt + ' · ' + (status === 'menunggu_timbang' && !weighed ? 'menunggu ditimbang' : KSTEP[status] || jt)));
+    e.appendChild(t); return e;
+  }
+  // tugas kurir yang sedang dipegang seseorang (belum selesai/batal)
+  function kurAktif(d) {
+    var end = ['dibatalkan', 'gagal', 'tersedia', 'diterima_outlet', 'diterima_pelanggan'];
+    return (d.tasks || []).filter(function (t) { return t.courier_id && end.indexOf(t.status) < 0; });
+  }
   function tkTime(iso) {
     if (!iso) return ''; try { return new Date(iso).toLocaleString('id-ID', { timeZone: window.DC_TZ || 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':'); } catch (e) { return ''; }
   }
@@ -1692,6 +1709,29 @@ dcModule('OrdersView', function () {
 
   // ================= DETAIL =================
   var detCache = {}, detPre = {}, detOpenId = '';
+  // detail yang sedang terbuka ikut berubah sendiri saat kurir mengambil / melangkah
+  var detBusy = false;
+  function detSig(d) {
+    var o = d.order || {};
+    return JSON.stringify([o.order_id, o.status, !!o.weighed, o.total, d.payment && d.payment.status, (d.tasks || []).map(function (t) { return [t.task_id, t.status, t.courier_id, t.courier_name]; })]);
+  }
+  function detDiam() {   // jangan menggambar ulang saat pengguna sedang mengisi atau ada jendela lain
+    var a = document.activeElement;
+    if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return false;
+    return ![].some.call(document.querySelectorAll('.rsnov, [id$="Ov"]'), function (e) { return e.getClientRects().length > 0; });
+  }
+  async function detSync() {
+    var v = $('v-orddetail'); if (detBusy || document.hidden || !state.user || !v || v.classList.contains('hidden') || !cur || !cur.order || !detDiam()) return;
+    var id = cur.order.order_id, lama = detSig(cur); detBusy = true;
+    try {
+      var r = await call('orders.get', { order_id: id }, { quiet: true });
+      if (!r.ok || v.classList.contains('hidden') || !cur || cur.order.order_id !== id || !detDiam() || detSig(r.data) === lama) return;
+      var msg = $('odDMsg').textContent, box = $('odModal'), y = box ? box.scrollTop : 0, wy = window.scrollY || 0;
+      DC.showDetail(r.data); $('odDMsg').textContent = msg; if (box) box.scrollTop = y; window.scrollTo(0, wy);
+    } finally { detBusy = false; }
+  }
+  window.addEventListener('dcrev', function () { detSync(); });
+  setInterval(detSync, 5000);
   function prefetchDetail(id) {
     if (detPre[id] || (detCache[id] && Date.now() - detCache[id].t < 20000)) return;
     detPre[id] = true;
@@ -1989,6 +2029,7 @@ dcModule('OrdersView', function () {
 
 
     // ===== Langkah berikutnya: satu tombol utama =====
+    if (!cancelled && !d.deleted) kurAktif(d).forEach(function (t) { step.appendChild(kurBanner(t.type, t.courier_name, t.status, o.weighed)); });
     var recv = !waitRecv(o), done = o.status === 'Selesai', quick = mk('div', 'odq');
     var fin = finishButton(d), rcv = canEd && d.can_receive ? receiveButton(d) : null, stp = canEd ? statusPicker(d) : null;
     var payMain = canEd && !rcv && !fin && recv && o.weighed && !paid && !done;

@@ -114,6 +114,14 @@ body.dc-chip div.brand .rolebadge { font-size:10px; letter-spacing:.06em; paddin
   padding:0 !important; margin:-2px 0 10px !important; box-shadow:none !important; text-align:left !important; }
 #dBr.dsp-brand small { display:none !important; }
 #dBr.dsp-brand.hidden { display:none !important; }
+/* bilah atas seperti web: gradasi lembut + batik transparan, nama outlet besar */
+body.dc-chip div.brand { background:url(batik.webp) 0 0 / 120px 120px repeat, linear-gradient(160deg,#d8ecfb,#e9e2fb 50%,#ffe4d6) !important; border-color:#cfe0f3; }
+body.dc-chip div.brand #dcBrChip { background:transparent !important; color:#16244a !important; }
+body.dc-chip div.brand #dcBrChip .nm { font-size:20px; font-weight:800; }
+body.dc-chip div.brand #dcBrChip .lg { width:40px; height:40px; line-height:40px; }
+body.dc-chip div.brand #dcBack, body.dc-chip div.brand #dcHam, body.dc-chip div.brand #dcBell, body.dc-chip div.brand .rolebadge { background:rgba(255,255,255,.82); }
+@media (max-width:700px) { body.dc-chip div.brand #dcBrChip .nm { font-size:17.5px; } body.dc-chip div.brand #dcBrChip .lg { width:34px; height:34px; line-height:34px; } }
+@media (max-width:380px) { body.dc-chip div.brand #dcBrChip .nm { font-size:15.5px; } }
 </style>
 <script>
 dcModule('ShellView', function () {
