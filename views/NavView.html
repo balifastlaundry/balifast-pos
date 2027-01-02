@@ -70,22 +70,28 @@ dcModule('NavView', function () {
       var da = mk('button', 'nt un'); da.type = 'button'; da.appendChild(mk('b', '', '🛵 ' + info.alerts + ' peringatan Dispatch')); da.appendChild(mk('span', '', 'Pesanan telat atau tugas belum diambil. Ketuk untuk membuka Dispatch Kurir.'));
       da.onclick = function () { closeNtf(); DC.openDispatch(); }; npn.appendChild(da);
     }
+    if (DC.pushRow) DC.pushRow(npn);
     if (!NT.items.length) npn.appendChild(mk('div', 'em', 'Belum ada notifikasi.'));
     NT.items.forEach(function (n) {
       var b = mk('button', 'nt' + (n.read ? '' : ' un')); b.type = 'button';
       b.appendChild(mk('b', '', n.title)); if (n.body) b.appendChild(mk('span', '', n.body)); b.appendChild(mk('small', '', ntfWhen(n.at)));
       b.onclick = function () {
         closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
-        if (/^tg:/.test(n.tab || '')) { if (DC.openTg) DC.openTg(n.tab.slice(3)); }
+        DC.ntfGo(n.tab);
+      };
+      npn.appendChild(b);
+    });
+  }
+  DC.ntfGo = function (tab) {
+    var n = { tab: tab || '' };
+        if (n.tab === 'tugas') { if (role() === 'kurir' && DC.openKurir) DC.openKurir(); else if (DC.openDispatch && (role() === 'owner' || role() === 'admin')) DC.openDispatch(); }
+        else if (/^tg:/.test(n.tab || '')) { if (DC.openTg) DC.openTg(n.tab.slice(3)); }
         else if (/^order:/.test(n.tab || '')) { if (DC.openDetail) DC.openDetail(n.tab.slice(6)); }
         else if (n.tab === 'hutang') { if (DC.openUtang) DC.openUtang(); }
         else if (n.tab === 'exp') { if (DC.openKeuangan) DC.openKeuangan('exp'); }
         else if (n.tab === 'tim') { if (DC.openTim && (role() === 'owner' || role() === 'admin')) DC.openTim(); }
         else if (n.tab && DC.absenGo) DC.absenGo(n.tab);
-      };
-      npn.appendChild(b);
-    });
-  }
+  };
   bell.onclick = function () { if (npn.classList.contains('on')) { closeNtf(); return; } close(); drawNtf(); npn.classList.add('on'); nov.classList.add('on'); ntfLoad(null, true); };
   nov.onclick = closeNtf;
   window.addEventListener('dcrev', function () { if (state.user) ntfLoad(null, true); });

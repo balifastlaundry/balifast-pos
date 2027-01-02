@@ -1,0 +1,87 @@
+<style id="bfPush">
+/* Nyalakan notifikasi HP */
+.pshrow { display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; margin:0 0 12px; padding:12px 14px; border:1px solid #e9c46a; border-radius:12px; background:#fff8e1; color:#5c4100; text-align:left; }
+.pshrow.on { border-color:#b9e0c8; background:#eef9f2; color:#17683f; }
+.pshrow div { flex:1 1 180px; min-width:0; line-height:1.4; } .pshrow b { display:block; font-size:15px; font-weight:750; } .pshrow small { display:block; font-size:13px; }
+.pshrow button { flex:0 0 auto; width:auto; margin:0; min-height:44px; padding:8px 16px; font-size:14px; border-radius:10px; }
+.pshrow button.ghost { background:#fff; }
+</style>
+<script>
+dcModule('PushView', function () {
+  var S = { st: 'cek', msg: '', busy: false, inst: null, uid: '' };   // st: cek | tidak | ios | tolak | mati | nyala
+  var UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  function role() { return state.user ? state.user.role : ''; }
+  function standalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function bisa() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function un64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function reg() { return Promise.race([navigator.serviceWorker.ready, new Promise(function (_, no) { setTimeout(function () { no(new Error('sw')); }, 8000); })]); }
+  function kunci() { return fetch(window.DC_SB_URL + '/functions/v1/push?key=1', { headers: { apikey: window.DC_SB_KEY } }).then(function (r) { return r.json(); }).then(function (j) { if (!j.key) throw new Error('kunci'); return j.key; }); }
+  function kirim(sub) { var j = sub.toJSON(); return call('push.save', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: UA.slice(0, 180) }, { quiet: true }); }
+  // dipanggil sesudah login: kalau izin sudah ada, HP ini langsung tersambung ke akun yang login
+  async function cek() {
+    if (!state.user) return;
+    if (!bisa()) { S.st = IOS && !standalone() ? 'ios' : 'tidak'; return gambar(); }
+    if (Notification.permission === 'denied') { S.st = 'tolak'; return gambar(); }
+    if (Notification.permission !== 'granted' || off()) { S.st = 'mati'; return gambar(); }
+    try { await sambung(); } catch (e) { S.st = 'mati'; }
+    gambar();
+  }
+  function off(v) { try { if (v === undefined) return localStorage.getItem('bf_push_off') === '1'; if (v) localStorage.setItem('bf_push_off', '1'); else localStorage.removeItem('bf_push_off'); } catch (e) {} return false; }
+  async function sambung() {
+    var rg = await reg(), sub = await rg.pushManager.getSubscription(), k = un64(await kunci());
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      var o = new Uint8Array(sub.options.applicationServerKey);
+      if (o.length !== k.length || o.some(function (x, i) { return x !== k[i]; })) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await rg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    var r = await kirim(sub); if (!r.ok) throw new Error(r.error && r.error.message);
+    S.st = 'nyala'; S.sub = sub;
+  }
+  async function nyalakan() {
+    if (S.busy) return; S.busy = true; S.msg = ''; gambar();
+    try {
+      var p = await Notification.requestPermission();
+      if (p === 'denied') S.st = 'tolak';
+      else if (p !== 'granted') S.msg = 'Izin belum diberikan. Tekan Nyalakan, lalu pilih Izinkan.';
+      else { off(false); await sambung(); await tes(); }
+    } catch (e) { S.msg = 'Belum berhasil. Cek internet lalu coba lagi.'; }
+    S.busy = false; gambar();
+  }
+  async function tes() { var r = await call('push.test', { endpoint: S.sub.endpoint }, { quiet: true }); S.msg = r.ok && r.data.sent ? 'Notifikasi tes dikirim. Kalau tidak muncul, cek setelan notifikasi dan hemat baterai di HP.' : 'Tes belum terkirim. Coba lagi.'; }
+  async function matikan() {
+    if (S.busy || !S.sub) return; S.busy = true;
+    try { await call('push.off', { endpoint: S.sub.endpoint }, { quiet: true }); await S.sub.unsubscribe(); } catch (e) {}
+    off(true); S.sub = null; S.st = 'mati'; S.msg = ''; S.busy = false; gambar();
+  }
+  function btn(t, c, f) { var b = mk('button', c, t); b.type = 'button'; b.disabled = S.busy; b.onclick = function (e) { e.stopPropagation(); f(b); }; return b; }
+  function isi(ringkas) {
+    var on = S.st === 'nyala', e = mk('div', 'pshrow' + (on ? ' on' : '')), t = mk('div');
+    if (S.st === 'cek' || (S.st === 'tidak' && ringkas)) return null;
+    if (on && ringkas && !S.msg && !S.inst) return null;
+    t.appendChild(mk('b', '', on ? 'Notifikasi HP menyala' : S.st === 'tolak' ? 'Notifikasi diblokir' : S.st === 'ios' ? 'Notifikasi di iPhone' : S.st === 'tidak' ? 'Notifikasi belum didukung' : 'Notifikasi HP belum menyala'));
+    var k = S.msg || (on ? 'Kabar baru masuk walau aplikasi ditutup.' : S.st === 'tolak' ? 'Ketuk ikon gembok di samping alamat situs, pilih Izin, lalu izinkan Notifikasi.' : S.st === 'ios' ? 'Di Safari: tombol Bagikan, Tambah ke Layar Utama, lalu buka dari ikon itu.' : S.st === 'tidak' ? 'Buka aplikasi ini lewat Chrome.' : role() === 'kurir' ? 'Nyalakan supaya tugas baru langsung terdengar.' : 'Nyalakan supaya pesanan dan kabar kurir langsung masuk.');
+    t.appendChild(mk('small', '', k)); e.appendChild(t);
+    if (S.st === 'mati') e.appendChild(btn(S.busy ? 'Sebentar...' : 'Nyalakan', '', nyalakan));
+    if (on && !ringkas) { e.appendChild(btn('Tes', 'ghost', async function () { await tes(); gambar(); })); e.appendChild(btn('Matikan', 'ghost', matikan)); }
+    if (S.inst) e.appendChild(btn('Pasang di HP', on ? '' : 'ghost', async function () { var p = S.inst; S.inst = null; p.prompt(); try { await p.userChoice; } catch (x) {} gambar(); }));
+    return e;
+  }
+  DC.pushRow = function (box) { var h = mk('div'); h.id = 'pshBell'; var e = isi(false); if (e) h.appendChild(e); box.appendChild(h); };
+  var kur = mk('div'); kur.id = 'pshKur'; $('kTugas').parentNode.insertBefore(kur, $('kTugas').nextSibling);
+  function gambar() {
+    kur.textContent = ''; var a = isi(true); if (a) kur.appendChild(a);
+    var b = $('pshBell'); if (b) { b.textContent = ''; var c = isi(false); if (c) b.appendChild(c); }
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.inst = e; gambar(); });
+  window.addEventListener('appinstalled', function () { S.inst = null; gambar(); });
+  // login / ganti akun
+  setInterval(function () {
+    var u = state.user && !state.user.must_change_password ? state.user.user_id : '';
+    if (u === S.uid) return; S.uid = u; S.msg = ''; if (u) { cek(); buka(); } else { S.st = 'cek'; gambar(); }
+  }, 1000);
+  // ketuk notifikasi: buka layar yang sesuai
+  var tuju = null; try { var q = new URLSearchParams(location.search); if (q.has('buka')) { tuju = q.get('buka'); history.replaceState(null, '', location.pathname); } } catch (e) {}
+  function buka() { if (tuju === null || !state.user) return; var t = tuju; tuju = null; if (t && DC.ntfGo) setTimeout(function () { DC.ntfGo(t); }, 1200); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && typeof e.data.dcOpen === 'string') { tuju = e.data.dcOpen; if (state.user) { var t = tuju; tuju = null; if (t && DC.ntfGo) DC.ntfGo(t); } } });
+});
+</script>

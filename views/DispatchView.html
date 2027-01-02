@@ -367,6 +367,7 @@ dcModule('DispatchView', function () {
     if (Number(t.urgent_bonus) > 0) hd.appendChild(mk('span', 'dsp-tag bonus', 'BONUS MENDESAK +' + rp(t.urgent_bonus)));
     if (t.auto_assigned) hd.appendChild(mk('span', 'dsp-tag auto', 'DITUGASKAN OTOMATIS'));
     if (t.zone_name) hd.appendChild(mk('span', 'dsp-tag', t.zone_name));
+    if (t.far === true) hd.appendChild(mk('span', 'dsp-tag warn', 'Di luar 20 menit'));
     if (t.unclaimed_alert) hd.appendChild(mk('span', 'dsp-tag warn', 'Belum ada kurir!'));
     if (t.needs_reassignment) hd.appendChild(mk('span', 'dsp-tag warn', 'Perlu kurir baru'));
     if (t.status === 'pelanggan_tidak_ada') hd.appendChild(mk('span', 'dsp-tag warn', 'Pelanggan tidak ada'));
@@ -726,7 +727,7 @@ dcModule('DispatchView', function () {
     bd.appendChild(mk('div', 'w', t.status === 'pelanggan_tidak_ada' ? 'Pelanggan tidak ada' : t.needs_reassignment ? 'Perlu kurir baru' : none ? (bad ? 'Belum diambil, perlu ditugaskan' : 'Belum ada kurir') : t.status === 'menunggu_timbang' && t.weighed ? (t.order_status === 'Siap Diantar' ? 'Siap diantar, menunggu kurir berangkat' : 'Sudah ditimbang, menunggu siap diantar') : (STL[t.status] || t.status))); bd.appendChild(mk('span', 'cd', t.type === 'pickup' ? 'JEMPUT' : t.linked ? 'ANTAR BALIK' : 'ANTAR')); c.appendChild(bd);
     var b = mk('div', 'nb'); c.appendChild(b);
     var n1 = mk('div', 'n1'); n1.appendChild(mk('span', 'nm', t.customer_name || '-')); if (t.express) { var xp = mk('span', 'pill', t.tier === 'x2' || t.tier === 'x3' ? 'Express ' + t.tier.charAt(1) + ' jam' : 'Express'); xp.style.cssText = 'background:var(--soon-bg);color:#8f3606;white-space:nowrap'; n1.appendChild(xp); } b.appendChild(n1);
-    var cd = mk('div', 'ncode', t.order_code); var km = kmOf(t, d); cd.appendChild(mk('span', 'ntag', (t.zone_name || 'Luar zona') + (km ? ', ' + km : ''))); if (t.brand_multi && t.brand_name) cd.appendChild(mk('span', 'ntag', t.brand_name)); if (t.auto_assigned) cd.appendChild(mk('span', 'ntag', 'Ditugaskan otomatis')); if (D.all && t.branch_name) cd.appendChild(mk('span', 'ntag', t.branch_name)); b.appendChild(cd);
+    var cd = mk('div', 'ncode', t.order_code); var km = kmOf(t, d); cd.appendChild(mk('span', 'ntag', (t.zone_name || 'Luar zona') + (km ? ', ' + km : ''))); if (t.far === true) { var fr = mk('span', 'ntag', 'Di luar 20 menit'); fr.style.cssText = 'background:var(--soon-bg);color:#8f3606'; cd.appendChild(fr); } if (t.brand_multi && t.brand_name) cd.appendChild(mk('span', 'ntag', t.brand_name)); if (t.auto_assigned) cd.appendChild(mk('span', 'ntag', 'Ditugaskan otomatis')); if (D.all && t.branch_name) cd.appendChild(mk('span', 'ntag', t.branch_name)); b.appendChild(cd);
     if (t.items) b.appendChild(mk('div', 'npk', t.items));
     if (t.address) { var ad = mk('div', 'nloc', '📍 '), mh = mapHref(t); ad.appendChild(mh ? link(t.address, mh) : mk('span', '', t.address)); b.appendChild(ad); }
     var tm = mk('div', 'ntm'); function cell(l, v, off) { var x = mk('div', '', l); x.appendChild(mk('b', off ? 'kos' : '', v)); tm.appendChild(x); } cell(t.type === 'pickup' ? 'Jadwal jemput' : 'Jadwal antar', hhmm(t.scheduled_at) || 'Belum diatur', !t.scheduled_at); cell('Kurir', t.courier_name || 'Belum ada', !t.courier_name); b.appendChild(tm);
