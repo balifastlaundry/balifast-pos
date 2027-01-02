@@ -1,0 +1,94 @@
+# Membungkus console.balifastlaundry.com menjadi aplikasi Android (Trusted Web Activity).
+# Hasilnya belum ditandatangani. Tanda tangan dibuat di luar GitHub, jadi tidak ada kunci di repo ini.
+name: apk
+on:
+  push:
+    branches: [apk]
+permissions:
+  contents: write
+jobs:
+  buat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Susun proyek
+        run: |
+          mkdir -p p/app/src/main/res/{values,drawable-nodpi,mipmap-xxxhdpi,mipmap-anydpi-v26,drawable,xml}
+          cd p
+          cat > settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'balifast'
+          include ':app'
+          X
+          cat > build.gradle <<'X'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          X
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n' > gradle.properties
+          cat > app/build.gradle <<X
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.balifastlaundry.app'
+            compileSdk 35
+            defaultConfig { applicationId 'com.balifastlaundry.app'; minSdk 23; targetSdk 35; versionCode ${GITHUB_RUN_NUMBER}; versionName '1.${GITHUB_RUN_NUMBER}' }
+            buildTypes { release { minifyEnabled false } }
+            lint { checkReleaseBuilds false }
+          }
+          dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
+          X
+          cat > app/src/main/AndroidManifest.xml <<'X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <application android:label="@string/nama" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="false" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+              <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
+              <meta-data android:name="twa_generator" android:value="balifast"/>
+              <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:label="@string/nama" android:exported="true">
+                <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://console.balifastlaundry.com/?apk=1"/>
+                <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/biru"/>
+                <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/putih"/>
+                <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash"/>
+                <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/putih"/>
+                <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300"/>
+                <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.balifastlaundry.app.fileprovider"/>
+                <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs"/>
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+                <intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="console.balifastlaundry.com"/></intent-filter>
+              </activity>
+              <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"/>
+              <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+              <provider android:name="androidx.core.content.FileProvider" android:authorities="com.balifastlaundry.app.fileprovider" android:grantUriPermissions="true" android:exported="false"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/></provider>
+              <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:enabled="true" android:exported="true">
+                <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notif"/>
+                <intent-filter><action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+              </service>
+            </application>
+          </manifest>
+          X
+          cat > app/src/main/res/values/nilai.xml <<'X'
+          <resources>
+            <string name="nama">Bali Fast</string>
+            <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://console.balifastlaundry.com\"}}]</string>
+            <color name="biru">#28516A</color><color name="putih">#FFFFFF</color>
+          </resources>
+          X
+          echo '<paths><files-path name="twa_splash" path="twa_splash/"/></paths>' > app/src/main/res/xml/filepaths.xml
+          echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/putih"/><foreground android:drawable="@drawable/ic_depan"/></adaptive-icon>' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          cp ../icon-192.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp ../icon-512.png app/src/main/res/drawable-nodpi/splash.png
+          cp ../icon-mask.png app/src/main/res/drawable-nodpi/ic_depan.png
+          cp ../badge.png app/src/main/res/drawable-nodpi/ic_notif.png
+          find . -type f | xargs sed -n '1p' >/dev/null 2>&1 || true
+      - name: Bangun
+        run: cd p && gradle --no-daemon assembleRelease
+      - name: Simpan hasil
+        run: |
+          mkdir h && cp p/app/build/outputs/apk/release/app-release-unsigned.apk h/balifast-belum-ditandatangani.apk
+          cd h && git init -q -b apk-hasil && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm "APK belum ditandatangani, nomor $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apk-hasil
