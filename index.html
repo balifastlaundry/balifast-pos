@@ -862,7 +862,7 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20270102-BF40';
+  var CLIENT_BUILD = '20270102-BF41';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -912,8 +912,8 @@ window.DC_EMOJI_ICON={"👷":"user-check","✈️":"send","➕":"plus","✓":"ch
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['KitView', 'SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PartnerView', 'LaporanView', 'PkView', 'NavView', 'ThemeView', 'ShellView', 'OldView', 'TgView', 'TampilanView', 'RamaiView', 'TimView', 'NotaView', 'KaryawanView', 'SlipView', 'RapiView'];
-  var V = window.DC_BUILD || '20270102-BF40';
-  window.DC_BUILD_ID = '20270102-BF40';
+  var V = window.DC_BUILD || '20270102-BF41';
+  window.DC_BUILD_ID = '20270102-BF41';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
