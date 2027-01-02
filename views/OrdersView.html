@@ -798,15 +798,35 @@ dcModule('OrdersView', function () {
     if (over) return { cls: 'late', txt: x + ' · janji antar melewati jam ini', ms: ms };
     return { cls: ms < 10800000 ? 'soon' : '', txt: x + (ms < 10800000 ? ' · kurang dari 3 jam' : ''), ms: ms };
   }
-  function dueAt(o) { if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return Infinity; var a = o.ready_at ? new Date(o.ready_at).getTime() : Infinity, b = o.guest_deadline ? new Date(o.guest_deadline).getTime() : Infinity; return Math.min(isNaN(a) ? Infinity : a, isNaN(b) ? Infinity : b); }
+  // Batas selesai H+2 (permintaan 2 Jan 2027): paling lambat jam 23.59 dua hari sesudah jadwal jemput, atau sesudah pesanan dibuat.
+  function hariLokal(t) { return new Intl.DateTimeFormat('en-CA', { timeZone: window.DC_TZ || 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); }
+  function batasH2(o) {
+    var mulai = new Date(o.pickup_scheduled_at || o.created_at).getTime(); if (isNaN(mulai)) return null;
+    var tgl = hariLokal(mulai + 2 * 86400000), akhir = new Date(tgl + 'T23:59:00' + (window.DC_TZ === 'Asia/Jakarta' ? '+07:00' : '+08:00')).getTime();
+    return { t: akhir, tgl: tgl };
+  }
+  // jam yang dipakai hitung mundur: estimasi siap, tapi tidak boleh lewat batas H+2
+  function siapAt(o) {
+    var b = batasH2(o), r = o.ready_at ? new Date(o.ready_at).getTime() : NaN;
+    if (!isNaN(r)) return b && b.t < r ? { t: b.t, h2: true } : { t: r, h2: false };
+    return b && b.t < Date.now() ? { t: b.t, h2: true } : null;
+  }
+  function batasLabel(o) {
+    if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return '';
+    var b = batasH2(o); if (!b || b.t < Date.now()) return '';
+    return b.tgl === hariLokal(Date.now()) ? 'Hari ini batas selesai (H+2)' : b.tgl === hariLokal(Date.now() + 86400000) ? 'Besok batas selesai (H+2)' : '';
+  }
+  function telatH2(o) { var b = batasH2(o); return !!b && b.t < Date.now() && ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0; }
+  function dueAt(o) { if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return Infinity; var x = siapAt(o), a = x ? x.t : Infinity, b = o.guest_deadline ? new Date(o.guest_deadline).getTime() : Infinity; return Math.min(isNaN(a) ? Infinity : a, isNaN(b) ? Infinity : b); }
   // hitung mundur siap: merah berkedip bila lewat, oranye bila < 2 jam
   function readyInfo(o) {
-    if (!o.ready_at || ['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return null;
-    var ms = new Date(o.ready_at).getTime() - Date.now();
+    if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return null;
+    var x = siapAt(o); if (!x) return null;
+    var ms = x.t - Date.now();
     if (isNaN(ms)) return null;
     var m = Math.round(Math.abs(ms) / 60000), t = m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt';
-    if (ms < 0) return { cls: 'late', txt: 'Terlambat ' + t, ms: ms };
-    return { cls: ms < 7200000 ? 'soon' : '', urgent: ms < 3600000, txt: 'Siap dalam ' + t, ms: ms };
+    if (ms < 0) return { cls: 'late', txt: 'Terlambat ' + t, ms: ms, at: x.t, h2: x.h2 };
+    return { cls: ms < 7200000 ? 'soon' : '', urgent: ms < 3600000, txt: 'Siap dalam ' + t, ms: ms, at: x.t, h2: x.h2 };
   }
 
   // ----- peringatan tenggat: bilah mengambang + judul tab berkedip -----
@@ -1036,6 +1056,7 @@ dcModule('OrdersView', function () {
     });
     var so = $('odSort').value;
     rows = rows.slice().sort(function (a, b) {
+      if (so === 'new' || so === 'due') { var ta = telatH2(a), tb = telatH2(b); if (ta !== tb) return ta ? -1 : 1; }
       if (so === 'old') return new Date(a.created_at) - new Date(b.created_at);
       if (so === 'high') return b.total - a.total;
       if (so === 'due') {
@@ -1066,9 +1087,9 @@ dcModule('OrdersView', function () {
       function band(cls, ic, txt, sub) { var e = mk('div', 'nband ' + cls); if (ic) e.appendChild(mk('span', '', ic)); var w = mk('div', 'w', txt); if (sub) w.appendChild(mk('small', '', sub)); e.appendChild(w); row.appendChild(e); return e; }
       if (canc) band('gone', '❌', 'Dibatalkan'); else if (done) band('fin', '✅', 'Selesai');
       else if (ri) {
-        var tz = window.DC_TZ || 'Asia/Makassar', rd = new Date(o.ready_at), when = new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ', ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' ' + (window.DC_TZL || 'WITA');
-        var ck = band('oclock ' + ri.cls, ri.cls === 'late' ? '⚠️' : '⏰', ri.cls === 'late' ? 'Terlambat' : ri.cls === 'soon' ? 'Mepet, siap dalam' : 'Siap dalam', (ri.cls === 'late' ? 'Seharusnya ' : '') + when);
-        var cd = mk('span', 'cd', ''); cd.setAttribute('data-r', o.ready_at); ck.appendChild(cd); paintClock(cd, ck);
+        var tz = window.DC_TZ || 'Asia/Makassar', rd = new Date(ri.at), when = new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ', ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' ' + (window.DC_TZL || 'WITA');
+        var ck = band('oclock ' + ri.cls, ri.cls === 'late' ? '⚠️' : '⏰', ri.cls === 'late' ? (telatH2(o) ? 'Telat, lewat H+2' : 'Terlambat') : ri.cls === 'soon' ? 'Mepet, siap dalam' : 'Siap dalam', (ri.cls === 'late' ? 'Seharusnya ' : ri.h2 ? 'Batas H+2: ' : '') + when);
+        var cd = mk('span', 'cd', ''); cd.setAttribute('data-r', new Date(ri.at).toISOString()); ck.appendChild(cd); paintClock(cd, ck);
       } else if (!recv) band('wait', '⏳', 'Menunggu barang diterima di outlet');
       var nb = mk('div', 'nb'); row.appendChild(nb);
       var n1 = mk('div', 'n1'); n1.appendChild(mk('div', 'nm', o.customer_name)); n1.appendChild(mk('div', 'np' + (hideP(o) ? ' no' : ''), hideP(o) ? 'Belum ditimbang' : rp(o.total))); nb.appendChild(n1);
@@ -1101,6 +1122,7 @@ dcModule('OrdersView', function () {
       if (isPD) { tg.appendChild(tbox('Pickup', o.pickup_scheduled_at)); tg.appendChild(tbox(done ? 'Delivery' : 'Est. delivery', o.current_delivery_at || o.ready_at)); } else tg.appendChild(tbox((DC.FUL[o.fulfillment] || o.fulfillment) + (done ? ', selesai' : ', est. selesai'), o.ready_at));
       nb.appendChild(tg);
       if (gi) nb.appendChild(mk('div', 'gdl g' + gi.cls, '⏰ ' + gi.txt));
+      var bl = batasLabel(o); if (bl) nb.appendChild(mk('div', 'gdl gsoon', '📅 ' + bl));
       var nt = o.extra_notes || o.notes; if (nt) { var nn = mk('div', 'onote'); nn.appendChild(mk('span', '', '📝')); nn.appendChild(mk('span', '', nt)); nb.appendChild(nn); }
       var chips = mk('div', 'ochips'), cr = o.courier;
       if (cr && cr.status) {
@@ -1818,6 +1840,8 @@ dcModule('OrdersView', function () {
     if (isPD) facts.appendChild(row('Pickup', sdt(o.pickup_scheduled_at), schedBtn('pickup')));
     if (isPD) facts.appendChild(row('Antar', sdt(o.current_delivery_at), schedBtn('delivery')));
     if (o.est_completion_at || estB) facts.appendChild(row(manEst ? 'Estimasi antar' : 'Estimasi selesai', sdt(o.est_completion_at), estB));
+    var bh = ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0 ? batasH2(o) : null;
+    if (bh) facts.appendChild(row('Batas selesai (H+2)', sdt(new Date(bh.t).toISOString()) + (bh.t < Date.now() ? ' · TELAT' : '')));
     if (!partner && (o.guest_deadline || canE)) {
       var gd = guestInfo(o), gk = o.guest_deadline ? row('Batas waktu tamu', mk('span', 'gdl g' + (gd ? gd.cls : ''), gd ? gd.txt : (DLK[o.guest_deadline_kind] || '') + ' ' + fdate(o.guest_deadline))) : null; if (gk) facts.appendChild(gk);
       if (canE) { var ge = mk('button', 'ghost', o.guest_deadline ? 'Ubah batas waktu' : 'Isi checkout / penerbangan'); ge.type = 'button'; ge.id = 'odDlBtn'; ge.style.cssText = 'display:block;margin-top:6px;width:auto';
