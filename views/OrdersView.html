@@ -907,19 +907,19 @@ dcModule('OrdersView', function () {
   // Dispatch manual dari kartu: pilih kurir untuk tugas jemput/antar pesanan ini.
   async function dispatchOrder(o, btn) {
     busy(btn, true, 'Membuka…');
-    var r = await call('dispatch.board', {}, { quiet: true });
-    busy(btn, false, 'Dispatch order');
+    var r = await call('dispatch.board', { branch_id: o.branch_id || '' }, { quiet: true });
+    busy(btn, false, btn.dataset && btn.dataset.lb || 'Pilih kurir');
     if (!r || !r.ok) { DC.toast((r && r.error && r.error.message) || 'Gagal membuka daftar kurir.'); return; }
     var d = r.data || {}, FIN = ['diterima_outlet', 'diterima_pelanggan', 'dibatalkan', 'gagal'];
     var t = (d.tasks || []).filter(function (x) { return x.order_id === o.order_id && FIN.indexOf(x.status) < 0; })
       .sort(function (a, b) { return (a.courier_id ? 1 : 0) - (b.courier_id ? 1 : 0); })[0];
     var cs = (d.couriers || []).filter(function (k) { return k.is_active; });
-    if (!t) { DC.toast('Belum ada tugas kurir untuk pesanan ini. Atur titik lokasi pesanan dulu.'); return; }
+    if (!t) { DC.toast('Belum ada tugas kurir untuk pesanan ini.'); return; }
     if (!cs.length) { DC.toast('Belum ada kurir aktif di outlet ini.'); return; }
     askReason({
-      title: 'Dispatch order', needReason: false, go: 'Tetapkan kurir',
+      title: t.courier_id ? 'Ganti kurir' : 'Pilih kurir', needReason: false, go: 'Tetapkan kurir',
       text: o.order_code + ' · ' + o.customer_name + '. Tugas ' + (t.type === 'pickup' ? 'jemput' : 'antar') + ' langsung dipegang kurir yang kamu pilih, dan kurirnya diberi tahu.',
-      extra: { label: 'Pilih kurir', required: true, need: 'Pilih kurir dulu.', caps: false, options: [['', '— pilih kurir —']].concat(cs.map(function (k) { return [k.user_id, k.name]; })) },
+      extra: { label: 'Pilih kurir', required: true, need: 'Pilih kurir dulu.', caps: false, options: [['', '— pilih kurir —']].concat(cs.map(function (k) { return [k.user_id, k.name + (k.available === false ? ' (offline)' : '') + (k.active_tasks ? ' · ' + k.active_tasks + ' tugas' : '')]; })) },
       back: function () { DC.openOrders('', true); },
       run: function (val, amt, courier) { return call('dispatch.assign', { type: t.type, task_id: t.task_id, courier_id: courier, reason: 'Dispatch manual dari kartu pesanan' }); },
       done: function () { DC.toast('Order ' + o.order_code + ' ditugaskan ke kurir.'); DC.dropHomeCache(); DC.openOrders('', true); }
@@ -929,11 +929,24 @@ dcModule('OrdersView', function () {
   function ptToday() { return new Date(Date.now() + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10); }
   function ptDmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
   // Satu tombol besar di kartu, berubah menurut tahap pesanan (owner/manager/developer/admin).
+  function bukaLunasi(o) { DC.openDetail(o.order_id).then(function () { setTimeout(function () { var pb = document.getElementById('odPaySec'); if (pb && pb.closest('details')) pb.closest('details').open = true; if (pb) pb.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }); }
+  async function siapAntar(o, b) {
+    busy(b, true, 'Menyimpan…'); var r = await call('orders.setStatus', { order_id: o.order_id, status: 'Siap Diantar' }); busy(b, false, 'Siap diantar');
+    if (!r.ok) { DC.toast(r.error.message); return; }
+    o.status = 'Siap Diantar'; DC.toast('Order ' + o.order_code + ' siap diantar.' + (o.courier && o.courier.name ? ' ' + o.courier.name + ' sudah diberi tahu.' : '')); renderList(); DC.dropHomeCache(); DC.refreshHome();
+  }
+  var BELUM_SIAP = ['Diterima Outlet', 'Sedang Diproses', 'Sedang Dicuci', 'Sedang Dikeringkan', 'Sedang Disetrika / Finishing', 'Quality Control'];
   function mainAction(o) {
+    var cr = o.courier, tempo = o.is_partner && o.partner_tempo != null;
+    if (o.status === 'Selesai' && o.payment_status !== 'lunas' && !tempo && o.weighed) return { label: 'Lunasi', cls: 'pay', run: function () { bukaLunasi(o); } };   // selesai diantar kurir, uangnya belum dicatat
     if (['Selesai', 'Dibatalkan'].indexOf(o.status) >= 0) return null;
-    var cr = o.courier;
+    if (dspOn && o.fulfillment === 'pickup_delivery' && o.weighed) {
+      if (BELUM_SIAP.indexOf(o.status) >= 0) return { label: 'Siap diantar', cls: 'rcv', run: function (b) { siapAntar(o, b); } };
+      if (cr && cr.type === 'delivery' && cr.status === 'tersedia') return { label: 'Pilih kurir', cls: 'dsp', run: function (b) { dispatchOrder(o, b); } };
+      if (cr && cr.type === 'delivery' && !cr.final && (o.payment_status === 'lunas' || tempo)) return null;   // kurir yang menyelesaikan lewat foto antar
+    }
     if (waitRecv(o)) {
-      if (cr && cr.status === 'tersedia') return { label: 'Dispatch order', cls: 'dsp', run: function (b) { dispatchOrder(o, b); } };
+      if (cr && cr.status === 'tersedia') return { label: 'Pilih kurir', cls: 'dsp', run: function (b) { dispatchOrder(o, b); } };
       var armed = false, tm = null;
       return { label: 'Terima di outlet', cls: 'rcv', run: function (b) {
         if (!armed) {
@@ -947,7 +960,7 @@ dcModule('OrdersView', function () {
     if (needWeigh(o)) return { label: 'Timbang', cls: '', run: function (b) { quickWeigh(o, b); } };
     if (o.weighed) {
       if (o.payment_status === 'lunas' || (o.is_partner && o.partner_tempo != null)) return { label: 'Selesai', cls: 'fin', run: function () { quickFinish(o); } };
-      return { label: 'Lunasi', cls: 'pay', run: function () { DC.openDetail(o.order_id).then(function () { setTimeout(function () { var pb = document.getElementById('odPaySec'); if (pb && pb.closest('details')) pb.closest('details').open = true; if (pb) pb.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }); } };
+      return { label: 'Lunasi', cls: 'pay', run: function () { bukaLunasi(o); } };
     }
     return null;
   }
@@ -1129,10 +1142,10 @@ dcModule('OrdersView', function () {
         var jt = cr.type === 'pickup' ? 'jemput' : 'antar';
         if (cr.status === 'tersedia') chips.appendChild(mk('span', 'ocour wait', '🛵 Menunggu kurir (' + jt + ')'));
         else if (cr.final) chips.appendChild(mk('span', 'ocour done', '✓ ' + (cr.type === 'pickup' ? 'Dijemput' : 'Diantar') + ' ' + (cr.name || 'kurir')));
-        else chips.appendChild(mk('span', 'ocour', '🛵 Diambil ' + (cr.name || 'kurir') + ' · ' + jt));
+        else chips.appendChild(mk('span', 'ocour' + (cr.status === 'pelanggan_tidak_ada' ? ' wait' : ''), '🛵 ' + (cr.name || 'Kurir') + ' · ' + (cr.status === 'menunggu_timbang' && !o.weighed ? 'menunggu ditimbang' : KSTEP[cr.status] || jt)));
       }
       if (o.courier_pay && !paid && !canc) { var cpm = o.courier_pay.method; chips.appendChild(mk('span', 'cpay ' + cpm, (cpm === 'cash' ? '💵 Kurir terima TUNAI ' : cpm === 'qris' ? '📱 Pelanggan bayar QRIS ' : '🏦 Pelanggan bayar TRANSFER ') + rp(o.courier_pay.amount) + ' · lunasi')); }
-      if (isPD && o.loc_ok === false && dspOn && !done && !canc && DC.isEditor() && filter !== 'deleted') {
+      if (false && isPD && o.loc_ok === false && dspOn && !done && !canc && DC.isEditor() && filter !== 'deleted') {
         var lc = mk('span', 'locchip', '📍 Titik lokasi belum diset');
         lc.onclick = function (ev) { ev.stopPropagation(); DC.askLoc({ order_id: o.order_id, order_code: o.order_code, location: o.location, map_link: o.map_link }).then(function (ch) { if (ch) DC.openOrders('', true); }); };
         chips.appendChild(lc);
@@ -1456,7 +1469,9 @@ dcModule('OrdersView', function () {
   // ===== Kurir jemput + kurir antar + galeri foto bukti (N2) =====
   var TSTN = { tersedia: 'Menunggu kurir', diambil: 'Diambil kurir', menuju_pelanggan: 'Menuju pelanggan', sampai: 'Sampai di lokasi', dijemput: 'Barang dijemput', diterima_outlet: 'Diterima outlet',
     menunggu_timbang: 'Menunggu timbang', menuju_outlet: 'Menuju outlet', diambil_outlet: 'Diambil dari outlet', diterima_pelanggan: 'Diterima pelanggan', dibatalkan: 'Dibatalkan', pelanggan_tidak_ada: 'Pelanggan tidak ada', selesai: 'Selesai' };
-  var STEPN = { sampai: 'Sampai di lokasi', dijemput: 'Barang dijemput', diterima_pelanggan: 'Diserahkan ke pelanggan', diterima_outlet: 'Diterima outlet', pelanggan_tidak_ada: 'Pelanggan tidak ada' };
+  // tahap kurir di kartu pesanan, kata-katanya sama dengan papan Dispatch
+  var KSTEP = { diambil: 'berangkat', menuju_pelanggan: 'sedang mengantar', sampai: 'di lokasi pelanggan', dijemput: 'membawa ke outlet', menunggu_timbang: 'menunggu siap diantar', menuju_outlet: 'menuju outlet', diambil_outlet: 'sedang mengantar', pelanggan_tidak_ada: 'pelanggan tidak ada' };
+  var STEPN = { timbang: 'Timbangan', uang: 'Uang tunai', sampai: 'Sampai di lokasi', dijemput: 'Barang dijemput', diterima_pelanggan: 'Diserahkan ke pelanggan', diterima_outlet: 'Diterima outlet', pelanggan_tidak_ada: 'Pelanggan tidak ada' };
   function tkTime(iso) {
     if (!iso) return ''; try { return new Date(iso).toLocaleString('id-ID', { timeZone: window.DC_TZ || 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':'); } catch (e) { return ''; }
   }
@@ -1488,7 +1503,7 @@ dcModule('OrdersView', function () {
   function tasksSection(box, d) {
     var tk = d.tasks || [], o = d.order;
     if (!tk.length && (o.fulfillment !== 'pickup_delivery' || !dspOn)) return;
-    if (!tk.length) { box.appendChild(mk('div', 'muted', 'Belum ada tugas kurir untuk pesanan ini' + (d.loc && !d.loc.ok ? ' (titik lokasi belum diset).' : '.'))); return; }
+    if (!tk.length) { box.appendChild(mk('div', 'muted', 'Belum ada tugas kurir untuk pesanan ini' + '.')); return; }
     tk.forEach(function (t) {
       var c = mk('div', 'tkc'), h = mk('div', 'tk-h');
       h.appendChild(mk('b', '', (t.type === 'pickup' ? '🛵 Jemput' : '🚚 Antar') + (t.express ? ' · Express' : '')));
@@ -1507,6 +1522,10 @@ dcModule('OrdersView', function () {
       else c.appendChild(mk('div', 'tk-r', 'Belum ada foto bukti.'));
       var wd = String(t.courier_wa || '').replace(/\D/g, '');
       if (wd) { var wa = mk('a', 'wa', 'WhatsApp kurir'); wa.href = 'https://wa.me/' + wd; wa.target = '_blank'; wa.rel = 'noopener'; bt.appendChild(wa); }
+      if (DC.isEditor() && !d.deleted && !okS && !badS) {
+        var gk = mk('button', '', t.courier_id ? 'Ganti kurir' : 'Pilih kurir'); gk.type = 'button'; gk.dataset.lb = gk.textContent;
+        gk.onclick = function () { dispatchOrder({ order_id: o.order_id, order_code: o.order_code, customer_name: (d.customer && d.customer.full_name) || o.customer_name || '', branch_id: o.branch_id }, gk); }; bt.appendChild(gk);
+      }
       if (bt.childNodes.length) c.appendChild(bt);
       box.appendChild(c);
     });
@@ -1881,7 +1900,7 @@ dcModule('OrdersView', function () {
         var ma2 = mk('a', 'wa', L0.lat + ', ' + L0.lng); ma2.href = 'https://www.google.com/maps?q=' + L0.lat + ',' + L0.lng; ma2.target = '_blank'; ma2.rel = 'noopener'; tv.appendChild(ma2);
         tv.appendChild(document.createTextNode(' · ' + (SRCN[L0.src] || '') + (L0.km != null ? (L0.km > 200 ? ' · jauh dari outlet, cek titiknya' : ' · ±' + L0.km + ' km dari outlet (garis lurus)') : '')));
         if (L0.label) tv.appendChild(mk('div', 'muted', L0.label));
-      } else tv.appendChild(mk('span', 'locwarn', 'Belum diset. Tugas kurir belum dibuat.'));
+      } else tv.appendChild(mk('span', 'locwarn', 'Belum diset. Kurir memakai tulisan alamat.'));
       if (DC.isEditor() && !cancelled && !d.deleted && o.status !== 'Selesai') {
         var lb = mk('button', 'ghost', L0.ok ? 'Ubah titik' : '📍 Atur titik lokasi'); lb.type = 'button'; lb.style.cssText = 'display:block;margin-top:6px;width:auto';
         lb.onclick = function () { DC.askLoc({ order_id: o.order_id, order_code: o.order_code, location: o.location, map_link: o.map_link, loc: L0 }).then(function (ch) { if (ch) { DC.dropDetailCache(); DC.openDetail(o.order_id); } }); };

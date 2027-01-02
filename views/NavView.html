@@ -112,7 +112,7 @@ dcModule('NavView', function () {
       if (DC.openPartner && DC.ptEditOk && DC.ptEditOk()) op.push(['🏢', 'Partner', function () { DC.openPartner(); }]);
       if (DC.openOld && oa && DC.hasOld && DC.hasOld()) op.push(['📥', 'Order sistem lama', function () { DC.openOld(); }, 0, 'old', 'Dari WhatsApp lama']);
       if (DC.openTg && oa && (DC.tgInfo.on || DC.mktOk())) op.push(['✈️', 'Chat Telegram', function () { DC.openTg(); }, DC.tgInfo.need]);
-      if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Outlet: pilih saat dibuka' : 'Outlet: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
+      if (DC.openDispatch && oa) op.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts, '', DC.scopeAll && DC.scopeAll() ? 'Semua outlet' : 'Outlet: ' + ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || '-')]);
       grp('Operasional', op);
       var tm = [];
       if (ab) tm.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);

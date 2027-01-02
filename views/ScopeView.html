@@ -247,7 +247,7 @@ dcModule('ScopeView', function () {
     var f = DC[name]; if (typeof f !== 'function' || f.__sc) return;
     var g = function () { var a = arguments; return DC.needBranch(label, function () { return f.apply(DC, a); }); }; g.__sc = 1; DC[name] = g;
   }
-  function wrapAll() { need('openDispatch', 'Dispatch Kurir'); need('openBot', 'Chatbot WA'); need('openNewOrder', 'Pesanan baru'); }
+  function wrapAll() { need('openBot', 'Chatbot WA'); need('openNewOrder', 'Pesanan baru'); }
   wrapAll();
 
   DC.scopeAll = function () { return isOwner() && S.scope === 'ALL'; };
