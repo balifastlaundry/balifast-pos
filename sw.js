@@ -19,3 +19,19 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(C).then(c => c.match(r).then(hit => { const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }).catch(() => hit); return hit || net; })));
   }
 });
+
+// Notifikasi ke HP (dikirim Edge Function "push"), muncul walau aplikasi ditutup
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Bali Fast Laundry', {
+    body: d.body || '', icon: 'icon-192.png', badge: 'badge.png', tag: d.nid ? 'n' + d.nid : 'tes', renotify: true, vibrate: [200, 100, 200, 100, 300], data: { tab: d.tab || '' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const tab = (e.notification.data && e.notification.data.tab) || '', to = new URL('./?buka=' + encodeURIComponent(tab), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ dcOpen: tab }); return c.focus(); }
+    return self.clients.openWindow(to);
+  }));
+});
